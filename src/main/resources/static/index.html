@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Viswam EV Bikes — Showroom Stock & Sales</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --primary: #059669;
+            --primary-dark: #047857;
+            --secondary: #0f172a;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --info: #2563eb;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+        /* Auth Screen */
+        .auth-wrapper {
+            min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%); padding: 16px;
+        }
+        .auth-card {
+            background: var(--card); width: 100%; max-width: 410px; padding: 32px;
+            border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.25);
+        }
+        .brand-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .brand-badge {
+            background: var(--primary); color: #fff; font-weight: 800; padding: 8px 12px;
+            border-radius: 10px; font-size: 18px; letter-spacing: 0.5px;
+        }
+        .auth-card h1 { font-size: 22px; color: var(--secondary); }
+        .auth-card p { color: var(--muted); font-size: 14px; margin-bottom: 22px; }
+
+        /* Forms & Inputs */
+        .form-group { margin-bottom: 14px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #334155; }
+        input, select, textarea {
+            width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+            border-radius: 8px; font-size: 14px; outline: none; background: #fff;
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(5,150,105,0.12); }
+
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 10px 16px; border: none; border-radius: 8px; font-size: 14px;
+            font-weight: 600; cursor: pointer; transition: 0.15s;
+        }
+        .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+        .btn-dark { background: var(--secondary); color: #fff; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-warning { background: var(--warning); color: #fff; }
+        .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+        .btn-outline:hover { background: #f8fafc; }
+        .btn-sm { padding: 6px 10px; font-size: 12px; }
+        .w-100 { width: 100%; }
+
+        /* Top Navbar */
+        .navbar {
+            background: var(--secondary); color: #fff; padding: 14px 24px;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+            position: sticky; top: 0; z-index: 50;
+        }
+        .nav-left { display: flex; align-items: center; gap: 12px; }
+        .nav-title { font-size: 18px; font-weight: 700; }
+        .role-pill {
+            font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+            background: rgba(16,185,129,0.2); color: #34d399; text-transform: uppercase;
+        }
+        .nav-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+        /* Container & Summary Grid */
+        .container { max-width: 1280px; margin: 0 auto; padding: 20px 16px 60px; }
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 14px; margin-bottom: 22px;
+        }
+        .stat-card {
+            background: var(--card); padding: 16px; border-radius: 12px;
+            border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+        }
+        .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+        .stat-value { font-size: 22px; font-weight: 800; margin-top: 6px; color: var(--secondary); }
+        .stat-sub { font-size: 12px; color: var(--primary); margin-top: 4px; font-weight: 600; }
+
+        /* Tabs */
+        .tabs {
+            display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px;
+            margin-bottom: 18px; border-bottom: 1px solid var(--border);
+        }
+        .tab-btn {
+            padding: 9px 16px; border: none; background: transparent; color: var(--muted);
+            font-weight: 600; font-size: 14px; cursor: pointer; border-radius: 8px; white-space: nowrap;
+        }
+        .tab-btn.active { background: var(--primary); color: #fff; }
+
+        /* Cards & Tables */
+        .card {
+            background: var(--card); border-radius: 12px; border: 1px solid var(--border);
+            padding: 20px; margin-bottom: 20px;
+        }
+        .card-header {
+            display: flex; flex-wrap: wrap; justify-content: space-between;
+            align-items: center; gap: 10px; margin-bottom: 16px;
+        }
+        .card-title { font-size: 17px; font-weight: 700; color: var(--secondary); }
+        .form-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;
+        }
+
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { background: #f8fafc; font-weight: 700; color: #475569; white-space: nowrap; }
+        tr:hover td { background: #f8fafc; }
+
+        .badge {
+            display: inline-block; padding: 3px 9px; border-radius: 99px;
+            font-size: 11.5px; font-weight: 700;
+        }
+        .badge-stock { background: #dcfce7; color: #166534; }
+        .badge-sold { background: #dbeafe; color: #1e40af; }
+        .badge-return { background: #fef3c7; color: #92400e; }
+        .badge-inactive { background: #fee2e2; color: #991b1b; }
+
+        /* Alerts */
+        .alert { padding: 11px 14px; border-radius: 8px; font-size: 13.5px; margin-bottom: 14px; display: none; }
+        .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .alert-success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+
+        .hidden { display: none !important; }
+        .track-box {
+            background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+            padding: 16px; margin-top: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- EMAIL + OTP LOGIN VIEW -->
+<div id="loginView" class="auth-wrapper">
+    <div class="auth-card">
+        <div class="brand-logo">
+            <span class="brand-badge">EV</span>
+            <h1>Viswam EV Bikes</h1>
+        </div>
+        <p>Sign in with your registered Showroom Email & OTP</p>
+
+        <div id="loginError" class="alert alert-error"></div>
+        <div id="loginSuccess" class="alert alert-success"></div>
+
+        <form id="otpRequestForm">
+            <div class="form-group">
+                <label>Registered Email Address</label>
+                <input type="email" id="loginEmail" placeholder="name@gmail.com" required />
+            </div>
+            <button type="submit" id="sendOtpBtn" class="btn btn-primary w-100">Send OTP</button>
+        </form>
+
+        <form id="otpVerifyForm" class="hidden" style="margin-top: 16px;">
+            <div class="form-group">
+                <label>Enter 6-Digit OTP</label>
+                <input type="text" id="loginOtp" maxlength="6" placeholder="123456" required />
+            </div>
+            <button type="submit" id="verifyOtpBtn" class="btn btn-dark w-100">Verify & Sign In</button>
+        </form>
+    </div>
+</div>
+
+<!-- MAIN APP VIEW -->
+<div id="appView" class="hidden">
+    <nav class="navbar">
+        <div class="nav-left">
+            <span class="brand-badge">EV</span>
+            <div>
+                <div class="nav-title">Viswam EV Bikes</div>
+                <div style="font-size: 12px; color: #94a3b8;">
+                    Logged in as <strong id="navFullName" style="color:#fff;"></strong>
+                    (<span id="navEmail" style="color:#cbd5e1;"></span>)
+                    <span id="navRole" class="role-pill"></span>
+                </div>
+            </div>
+        </div>
+        <div class="nav-right">
+            <button id="exportExcelBtn" class="btn btn-primary btn-sm admin-only hidden" onclick="toggleExcelBox()">
+                Export Excel (.xlsx)
+            </button>
+            <button class="btn btn-outline btn-sm" onclick="refreshAll()">Refresh</button>
+            <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div id="globalAlert" class="alert"></div>
+
+        <!-- DATE RANGE EXCEL EXPORT PANEL (ADMIN ONLY) -->
+        <div id="excelExportBox" class="card hidden" style="border: 2px solid var(--primary); background: #f0fdf4;">
+            <div class="card-header">
+                <div class="card-title">Download Showroom Excel Report (Date Range)</div>
+                <button class="btn btn-outline btn-sm" onclick="toggleExcelBox()">Close</button>
+            </div>
+            <div class="form-grid" style="align-items: flex-end;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>From Date *</label>
+                    <input type="date" id="excelFromDate" />
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>To Date *</label>
+                    <input type="date" id="excelToDate" />
+                </div>
+                <div class="form-group" style="margin-bottom: 0; display: flex; gap: 8px;">
+                    <button type="button" class="btn btn-primary w-100" onclick="downloadExcel()">Download .xlsx</button>
+                    <button type="button" class="btn btn-dark" onclick="downloadAllTimeExcel()">All Time</button>
+                </div>
+            </div>
+            <p style="font-size: 12.5px; color: #166534; margin-top: 10px;">
+                Includes 3 sheets: <strong>1. Summary & Financials</strong>, <strong>2. Stock & Returns</strong>, and <strong>3. Sales Ledger</strong> with totals.
+            </p>
+        </div>
+
+        <!-- SUMMARY CARDS -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">In Shop Stock</div>
+                <div class="stat-value" id="statInStock">0</div>
+                <div class="stat-sub">Total Received: <span id="statReceived">0</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Bikes Sold</div>
+                <div class="stat-value" id="statSold">0</div>
+                <div class="stat-sub" style="color: var(--warning);">Returned: <span id="statReturned">0</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Amount Kept By Us</div>
+                <div class="stat-value" id="statKept">₹0</div>
+                <div class="stat-sub">Cash: <span id="statCash">₹0</span> | Online: <span id="statOnline">₹0</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">EMI Down Payments</div>
+                <div class="stat-value" id="statEmiDown">₹0</div>
+                <div class="stat-sub" style="color: var(--info);">Remaining Showroom: <span id="statRemShowroom">₹0</span></div>
+            </div>
+        </div>
+
+        <!-- NAVIGATION TABS -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('stockTab', this)">Stock & Stock-In</button>
+            <button class="tab-btn" onclick="switchTab('saleTab', this)">Record Sale</button>
+            <button class="tab-btn" onclick="switchTab('trackTab', this)">Track IMEI</button>
+            <button class="tab-btn admin-only hidden" onclick="switchTab('usersTab', this)">Staff & Users</button>
+        </div>
+
+        <!-- TAB 1: STOCK & STOCK-IN -->
+        <div id="stockTab" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Add New Bike (Stock-In)</div>
+                </div>
+                <form id="stockInForm" class="form-grid">
+                    <div class="form-group">
+                        <label>IMEI / Chassis Number *</label>
+                        <input type="text" id="stImei" placeholder="e.g., 864290051234567" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Brand *</label>
+                        <input type="text" id="stBrand" placeholder="e.g., Ola, Ather, TVS, Hero" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Model Name *</label>
+                        <input type="text" id="stModel" placeholder="e.g., S1 Pro, Rizta, iQube" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Color</label>
+                        <input type="text" id="stColor" placeholder="e.g., Matte Black" />
+                    </div>
+                    <div class="form-group">
+                        <label>On-Road Price (₹) *</label>
+                        <input type="number" id="stPrice" step="0.01" placeholder="125000" required />
+                    </div>
+                    <div class="form-group" style="display:flex; align-items:flex-end;">
+                        <button type="submit" class="btn btn-primary w-100">+ Add to Stock</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">All Bikes Inventory</div>
+                    <input type="text" id="stockSearch" placeholder="Search IMEI, Brand, Model, Status..." style="max-width: 280px;" onkeyup="renderStockTable()" />
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>IMEI Number</th>
+                            <th>Bike</th>
+                            <th>Color</th>
+                            <th>On-Road Price</th>
+                            <th>Status</th>
+                            <th>Added By</th>
+                            <th>Stock-In Date</th>
+                            <th class="admin-only hidden">Action</th>
+                        </tr>
+                        </thead>
+                        <tbody id="stockTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: RECORD SALE -->
+        <div id="saleTab" class="tab-content hidden">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Sell a Bike from In-Stock</div>
+                </div>
+                <form id="saleForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Select Available Bike (IMEI) *</label>
+                            <select id="saleImeiSelect" required onchange="onSaleBikeChange()">
+                                <option value="">-- Select In-Stock Bike --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Total On-Road Price (₹)</label>
+                            <input type="text" id="saleTotalDisplay" readonly style="background:#f8fafc; font-weight:700;" value="₹0" />
+                        </div>
+                        <div class="form-group">
+                            <label>Customer Name *</label>
+                            <input type="text" id="saleCustName" placeholder="Full Name" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Customer Phone *</label>
+                            <input type="text" id="saleCustPhone" placeholder="10-digit Mobile" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Customer Address</label>
+                            <input type="text" id="saleCustAddr" placeholder="Village / Town / City" />
+                        </div>
+                        <div class="form-group">
+                            <label>Payment Mode *</label>
+                            <select id="salePayMode" onchange="togglePaymentFields()" required>
+                                <option value="ONLINE">ONLINE (Full Kept By Us)</option>
+                                <option value="CASH">CASH (Full Kept By Us)</option>
+                                <option value="CASH_ONLINE">CASH + ONLINE Split</option>
+                                <option value="EMI">EMI (Down Payment Kept By Us)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Split Cash + Online -->
+                    <div id="splitPayFields" class="form-grid hidden" style="margin-top: 10px;">
+                        <div class="form-group">
+                            <label>Cash Paid (₹) *</label>
+                            <input type="number" id="saleCashAmt" step="0.01" placeholder="0" />
+                        </div>
+                        <div class="form-group">
+                            <label>Online Paid (₹) *</label>
+                            <input type="number" id="saleOnlineAmt" step="0.01" placeholder="0" />
+                        </div>
+                    </div>
+
+                    <!-- EMI Fields -->
+                    <div id="emiPayFields" class="form-grid hidden" style="margin-top: 10px;">
+                        <div class="form-group">
+                            <label>Down Payment Kept By Us (₹) *</label>
+                            <input type="number" id="saleDownPayment" step="0.01" placeholder="e.g., 25000" />
+                        </div>
+                        <div class="form-group">
+                            <label>EMI Finance / Turns Notes</label>
+                            <input type="text" id="saleEmiDetails" placeholder="e.g., Bajaj Finance - 24 Months" />
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 16px;">
+                        <button type="submit" class="btn btn-primary">Confirm & Record Sale</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Recent Sales Ledger</div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>IMEI</th>
+                            <th>Bike</th>
+                            <th>Customer</th>
+                            <th>Mode</th>
+                            <th>Total</th>
+                            <th>Kept By Us</th>
+                            <th>To Showroom</th>
+                            <th>Sold By</th>
+                        </tr>
+                        </thead>
+                        <tbody id="salesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: TRACK IMEI -->
+        <div id="trackTab" class="tab-content hidden">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Track Complete Bike Journey by IMEI</div>
+                </div>
+                <div style="display:flex; gap:10px; max-width:500px;">
+                    <input type="text" id="trackImeiInput" placeholder="Enter exact IMEI number..." />
+                    <button class="btn btn-dark" onclick="trackBike()">Search</button>
+                </div>
+                <div id="trackResult" class="track-box hidden"></div>
+            </div>
+        </div>
+
+        <!-- TAB 4: USERS (ADMIN ONLY) -->
+        <div id="usersTab" class="tab-content hidden">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Add Authorized Staff / Admin Email</div>
+                </div>
+                <form id="createUserForm" class="form-grid">
+                    <div class="form-group">
+                        <label>Full Name *</label>
+                        <input type="text" id="newFullName" placeholder="e.g., Ravi Kumar" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address *</label>
+                        <input type="email" id="newEmail" placeholder="e.g., ravi@gmail.com" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Role *</label>
+                        <select id="newRole">
+                            <option value="EMPLOYEE">EMPLOYEE (Stock-In & Sales)</option>
+                            <option value="ADMIN">ADMIN (Full Access + Excel + Returns)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="display:flex; align-items:flex-end;">
+                        <button type="submit" class="btn btn-primary w-100">Add Email to DB</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Authorized Showroom Emails</div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody id="usersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentUser = null;
+    let allStocks = [];
+    let allSales = [];
+
+    const fmtINR = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    const fmtDate = (d) => d ? new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
+
+    function showAlert(msg, isError = false) {
+        const el = document.getElementById('globalAlert');
+        el.textContent = msg;
+        el.className = 'alert ' + (isError ? 'alert-error' : 'alert-success');
+        el.style.display = 'block';
+        setTimeout(() => { el.style.display = 'none'; }, 4500);
+    }
+
+    async function checkAuth() {
+        try {
+            const res = await fetch('/api/auth/me');
+            if (!res.ok) throw new Error();
+            currentUser = await res.json();
+            initApp();
+        } catch {
+            document.getElementById('loginView').classList.remove('hidden');
+            document.getElementById('appView').classList.add('hidden');
+        }
+    }
+
+    document.getElementById('otpRequestForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('loginError');
+        const okBox = document.getElementById('loginSuccess');
+        errBox.style.display = 'none';
+        okBox.style.display = 'none';
+
+        const btn = document.getElementById('sendOtpBtn');
+        btn.disabled = true;
+        btn.textContent = 'Sending OTP...';
+
+        const email = document.getElementById('loginEmail').value.trim();
+        try {
+            const res = await fetch('/api/auth/send-otp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                okBox.textContent = data.message || 'OTP sent! Check your email.';
+                okBox.style.display = 'block';
+                document.getElementById('otpVerifyForm').classList.remove('hidden');
+                document.getElementById('loginOtp').focus();
+            } else {
+                errBox.textContent = data.error || 'Failed to send OTP';
+                errBox.style.display = 'block';
+            }
+        } catch {
+            errBox.textContent = 'Server error. Please try again.';
+            errBox.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Send OTP';
+        }
+    });
+
+    document.getElementById('otpVerifyForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('loginError');
+        errBox.style.display = 'none';
+
+        const btn = document.getElementById('verifyOtpBtn');
+        btn.disabled = true;
+        btn.textContent = 'Verifying...';
+
+        const email = document.getElementById('loginEmail').value.trim();
+        const otp = document.getElementById('loginOtp').value.trim();
+
+        try {
+            const res = await fetch('/api/auth/verify-otp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, otp })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                currentUser = data;
+                initApp();
+            } else {
+                errBox.textContent = data.error || 'Invalid OTP';
+                errBox.style.display = 'block';
+            }
+        } catch {
+            errBox.textContent = 'Server error. Please try again.';
+            errBox.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Verify & Sign In';
+        }
+    });
+
+    async function logout() {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        location.reload();
+    }
+
+    function initApp() {
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('appView').classList.remove('hidden');
+        document.getElementById('navFullName').textContent = currentUser.fullName;
+        document.getElementById('navEmail').textContent = currentUser.email;
+        document.getElementById('navRole').textContent = currentUser.role;
+
+        const isAdmin = currentUser.role === 'ADMIN';
+        document.querySelectorAll('.admin-only').forEach(el => {
+            el.classList.toggle('hidden', !isAdmin);
+        });
+
+        refreshAll();
+    }
+
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.remove('hidden');
+        btn.classList.add('active');
+    }
+
+    async function refreshAll() {
+        await Promise.all([loadSummary(), loadStocks(), loadSales()]);
+        if (currentUser && currentUser.role === 'ADMIN') await loadUsers();
+    }
+
+    async function loadSummary() {
+        const res = await fetch('/api/summary');
+        if (!res.ok) return;
+        const s = await res.json();
+        document.getElementById('statInStock').textContent = s.inStockCount;
+        document.getElementById('statReceived').textContent = s.totalBikesReceived;
+        document.getElementById('statSold').textContent = s.soldCount;
+        document.getElementById('statReturned').textContent = s.returnedCount;
+        document.getElementById('statKept').textContent = fmtINR(s.totalKeptByUs);
+        document.getElementById('statCash').textContent = fmtINR(s.totalCash);
+        document.getElementById('statOnline').textContent = fmtINR(s.totalOnline);
+        document.getElementById('statEmiDown').textContent = fmtINR(s.totalEmiDownPayment);
+        document.getElementById('statRemShowroom').textContent = fmtINR(s.totalRemainingToShowroom);
+    }
+
+    async function loadStocks() {
+        const res = await fetch('/api/stock');
+        if (!res.ok) return;
+        allStocks = await res.json();
+        renderStockTable();
+        populateSaleDropdown();
+    }
+
+    function renderStockTable() {
+        const q = document.getElementById('stockSearch').value.toLowerCase();
+        const isAdmin = currentUser && currentUser.role === 'ADMIN';
+        const filtered = allStocks.filter(b =>
+            (b.imeiNumber || '').toLowerCase().includes(q) ||
+            (b.brand || '').toLowerCase().includes(q) ||
+            (b.modelName || '').toLowerCase().includes(q) ||
+            (b.status || '').toLowerCase().includes(q)
+        );
+
+        const tbody = document.getElementById('stockTableBody');
+        tbody.innerHTML = filtered.map(b => {
+            let badgeClass = 'badge-stock';
+            if (b.status === 'SOLD') badgeClass = 'badge-sold';
+            if (b.status === 'RETURNED_TO_SHOWROOM') badgeClass = 'badge-return';
+
+            const actionCol = isAdmin
+                ? `<td>${b.status === 'IN_STOCK'
+                    ? `<button class="btn btn-warning btn-sm" onclick="returnBike('${b.imeiNumber}')">Return to Showroom</button>`
+                    : '-'}</td>`
+                : '';
+
+            return `<tr>
+                <td><strong>${b.imeiNumber}</strong></td>
+                <td>${b.brand} ${b.modelName}</td>
+                <td>${b.color || '-'}</td>
+                <td><strong>${fmtINR(b.onRoadPrice)}</strong></td>
+                <td><span class="badge ${badgeClass}">${b.status}</span></td>
+                <td>${b.addedBy || '-'}</td>
+                <td>${fmtDate(b.stockInDate)}</td>
+                ${actionCol}
+            </tr>`;
+        }).join('');
+    }
+
+    document.getElementById('stockInForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            imeiNumber: document.getElementById('stImei').value,
+            brand: document.getElementById('stBrand').value,
+            modelName: document.getElementById('stModel').value,
+            color: document.getElementById('stColor').value,
+            onRoadPrice: parseFloat(document.getElementById('stPrice').value)
+        };
+        const res = await fetch('/api/stock', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showAlert('Bike added to stock: ' + data.imeiNumber);
+            e.target.reset();
+            refreshAll();
+        } else {
+            showAlert(data.error || 'Failed to add stock', true);
+        }
+    });
+
+    async function returnBike(imei) {
+        const reason = prompt('Enter reason for returning IMEI ' + imei + ' back to main showroom:', 'Stock transfer back to showroom');
+        if (reason === null) return;
+
+        const res = await fetch('/api/stock/' + encodeURIComponent(imei) + '/return', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reason })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showAlert('Bike marked as RETURNED_TO_SHOWROOM');
+            refreshAll();
+        } else {
+            showAlert(data.error || 'Action failed', true);
+        }
+    }
+
+    function populateSaleDropdown() {
+        const sel = document.getElementById('saleImeiSelect');
+        const inStock = allStocks.filter(b => b.status === 'IN_STOCK');
+        sel.innerHTML = '<option value="">-- Select In-Stock Bike (' + inStock.length + ' available) --</option>' +
+            inStock.map(b => `<option value="${b.imeiNumber}" data-price="${b.onRoadPrice}">
+                ${b.imeiNumber} — ${b.brand} ${b.modelName} (${b.color || 'Std'}) — ${fmtINR(b.onRoadPrice)}
+            </option>`).join('');
+        onSaleBikeChange();
+    }
+
+    function onSaleBikeChange() {
+        const sel = document.getElementById('saleImeiSelect');
+        const opt = sel.options[sel.selectedIndex];
+        const price = opt ? opt.getAttribute('data-price') : 0;
+        document.getElementById('saleTotalDisplay').value = fmtINR(price || 0);
+    }
+
+    function togglePaymentFields() {
+        const mode = document.getElementById('salePayMode').value;
+        document.getElementById('splitPayFields').classList.toggle('hidden', mode !== 'CASH_ONLINE');
+        document.getElementById('emiPayFields').classList.toggle('hidden', mode !== 'EMI');
+    }
+
+    document.getElementById('saleForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            imeiNumber: document.getElementById('saleImeiSelect').value,
+            customerName: document.getElementById('saleCustName').value,
+            customerPhone: document.getElementById('saleCustPhone').value,
+            customerAddress: document.getElementById('saleCustAddr').value,
+            paymentMode: document.getElementById('salePayMode').value,
+            cashAmount: document.getElementById('saleCashAmt').value,
+            onlineAmount: document.getElementById('saleOnlineAmt').value,
+            downPayment: document.getElementById('saleDownPayment').value,
+            emiDetails: document.getElementById('saleEmiDetails').value
+        };
+
+        const res = await fetch('/api/sales', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showAlert('Sale recorded successfully for IMEI: ' + data.imeiNumber);
+            e.target.reset();
+            togglePaymentFields();
+            refreshAll();
+        } else {
+            showAlert(data.error || 'Failed to record sale', true);
+        }
+    });
+
+    async function loadSales() {
+        const res = await fetch('/api/sales');
+        if (!res.ok) return;
+        allSales = await res.json();
+        document.getElementById('salesTableBody').innerHTML = allSales.map(s => `<tr>
+            <td>${fmtDate(s.saleDate)}</td>
+            <td><strong>${s.imeiNumber}</strong></td>
+            <td>${s.bikeBrand} ${s.bikeModel}</td>
+            <td>${s.customerName}<br><small style="color:#64748b;">${s.customerPhone}</small></td>
+            <td><span class="badge badge-sold">${s.paymentMode}</span></td>
+            <td>${fmtINR(s.totalAmount)}</td>
+            <td><strong style="color:var(--primary);">${fmtINR(s.amountKeptByUs)}</strong></td>
+            <td>${fmtINR(s.remainingShowroomAmount)}</td>
+            <td>${s.soldBy || '-'}</td>
+        </tr>`).join('');
+    }
+
+    async function trackBike() {
+        const imei = document.getElementById('trackImeiInput').value.trim();
+        if (!imei) return;
+        const box = document.getElementById('trackResult');
+        const res = await fetch('/api/track/' + encodeURIComponent(imei));
+        const data = await res.json();
+
+        box.classList.remove('hidden');
+        if (!res.ok) {
+            box.innerHTML = `<span style="color:var(--danger); font-weight:600;">${data.error}</span>`;
+            return;
+        }
+
+        const st = data.stock;
+        const sl = data.sale;
+        let html = `
+            <h3 style="margin-bottom:8px;">${st.brand} ${st.modelName} (${st.color || 'Std'}) — IMEI: ${st.imeiNumber}</h3>
+            <p><strong>Current Status:</strong> ${st.status} | <strong>On-Road Price:</strong> ${fmtINR(st.onRoadPrice)}</p>
+            <p><strong>Stock-In Date:</strong> ${fmtDate(st.stockInDate)} (Added by: ${st.addedBy || 'system'})</p>
+        `;
+        if (st.status === 'RETURNED_TO_SHOWROOM') {
+            html += `<p style="color:var(--warning); margin-top:6px;"><strong>Returned on:</strong> ${fmtDate(st.stockOutDate)} — Reason: ${st.returnReason}</p>`;
+        }
+        if (sl) {
+            html += `<hr style="margin:10px 0; border:none; border-top:1px solid var(--border);">
+                <p><strong>Sold To:</strong> ${sl.customerName} (${sl.customerPhone}) — ${sl.customerAddress || ''}</p>
+                <p><strong>Sale Date:</strong> ${fmtDate(sl.saleDate)} | <strong>Sold By:</strong> ${sl.soldBy}</p>
+                <p><strong>Payment Mode:</strong> ${sl.paymentMode} | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>Remaining Showroom:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
+                ${sl.emiDetails ? `<p><strong>EMI / Notes:</strong> ${sl.emiDetails}</p>` : ''}`;
+        }
+        box.innerHTML = html;
+    }
+
+    async function loadUsers() {
+        const res = await fetch('/api/users');
+        if (!res.ok) return;
+        const users = await res.json();
+        document.getElementById('usersTableBody').innerHTML = users.map(u => `<tr>
+            <td>${u.id}</td>
+            <td><strong>${u.fullName}</strong></td>
+            <td>${u.email}</td>
+            <td><span class="badge badge-sold">${u.role}</span></td>
+            <td><span class="badge ${u.active ? 'badge-stock' : 'badge-inactive'}">${u.active ? 'ACTIVE' : 'DISABLED'}</span></td>
+            <td>
+                <button class="btn btn-outline btn-sm" onclick="toggleUser(${u.id})">
+                    ${u.active ? 'Disable' : 'Enable'}
+                </button>
+            </td>
+        </tr>`).join('');
+    }
+
+    document.getElementById('createUserForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            fullName: document.getElementById('newFullName').value,
+            email: document.getElementById('newEmail').value,
+            role: document.getElementById('newRole').value
+        };
+        const res = await fetch('/api/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showAlert(data.message);
+            e.target.reset();
+            loadUsers();
+        } else {
+            showAlert(data.error || 'Failed to add user', true);
+        }
+    });
+
+    async function toggleUser(id) {
+        const res = await fetch('/api/users/' + id + '/toggle', { method: 'POST' });
+        const data = await res.json();
+        if (res.ok) {
+            loadUsers();
+        } else {
+            showAlert(data.error || 'Action failed', true);
+        }
+    }
+
+    function toggleExcelBox() {
+        const box = document.getElementById('excelExportBox');
+        box.classList.toggle('hidden');
+        if (!box.classList.contains('hidden')) {
+            const today = new Date().toISOString().split('T')[0];
+            const firstDay = today.slice(0, 8) + '01';
+            if (!document.getElementById('excelFromDate').value) document.getElementById('excelFromDate').value = firstDay;
+            if (!document.getElementById('excelToDate').value) document.getElementById('excelToDate').value = today;
+        }
+    }
+
+    function downloadExcel() {
+        const from = document.getElementById('excelFromDate').value;
+        const to = document.getElementById('excelToDate').value;
+        if (!from || !to) {
+            showAlert('Please select both From Date and To Date', true);
+            return;
+        }
+        window.location.href = `/api/export/excel?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+    }
+
+    function downloadAllTimeExcel() {
+        const today = new Date().toISOString().split('T')[0];
+        window.location.href = `/api/export/excel?from=2020-01-01&to=${encodeURIComponent(today)}`;
+    }
+
+    checkAuth();
+</script>
+</body>
+</html>

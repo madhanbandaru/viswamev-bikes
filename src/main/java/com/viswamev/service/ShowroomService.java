@@ -1,0 +1,180 @@
+package com.viswamev.service;
+
+import com.viswamev.model.BikeSale;
+import com.viswamev.model.BikeStock;
+import com.viswamev.repository.BikeSaleRepository;
+import com.viswamev.repository.BikeStockRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+public class ShowroomService {
+
+    private final BikeStockRepository stockRepo;
+    private final BikeSaleRepository saleRepo;
+
+    public BikeStock addStockIn(BikeStock bike) {
+        String cleanImei = bike.getImeiNumber() != null ? bike.getImeiNumber().trim() : "";
+        if (cleanImei.isEmpty()) {
+            throw new IllegalArgumentException("IMEI Number is required!");
+        }
+        if (stockRepo.existsByImeiNumber(cleanImei)) {
+            throw new IllegalArgumentException("IMEI Number already exists in Viswam EV Bikes: " + cleanImei);
+        }
+        bike.setImeiNumber(cleanImei);
+        bike.setStatus("IN_STOCK");
+        bike.setStockInDate(LocalDateTime.now());
+        bike.setStockOutDate(null);
+        bike.setReturnReason(null);
+        return stockRepo.save(bike);
+    }
+
+    @Transactional
+    public BikeStock returnBikeToShowroom(String imeiNumber, String reason) {
+        String cleanImei = imeiNumber.trim();
+        BikeStock stock = stockRepo.findByImeiNumber(cleanImei)
+                .orElseThrow(() -> new IllegalArgumentException("Bike not found with IMEI: " + cleanImei));
+
+        if (!"IN_STOCK".equalsIgnoreCase(stock.getStatus())) {
+            throw new IllegalStateException("Only IN_STOCK bikes can be returned to showroom. Current status: " + stock.getStatus());
+        }
+
+        stock.setStatus("RETURNED_TO_SHOWROOM");
+        stock.setStockOutDate(LocalDateTime.now());
+        stock.setReturnReason(reason != null && !reason.isBlank() ? reason.trim() : "Back to Showroom");
+        return stockRepo.save(stock);
+    }
+
+    @Transactional
+    public BikeSale recordBikeSale(Map<String, Object> payload) {
+        String cleanImei = payload.get("imeiNumber").toString().trim();
+        BikeStock stock = stockRepo.findByImeiNumber(cleanImei)
+                .orElseThrow(() -> new IllegalArgumentException("Bike not found with IMEI: " + cleanImei));
+
+        if (!"IN_STOCK".equalsIgnoreCase(stock.getStatus())) {
+            throw new IllegalStateException("Bike with IMEI " + cleanImei + " is not available for sale (Status: " + stock.getStatus() + ")");
+        }
+
+        String customerName = payload.get("customerName").toString().trim();
+        String customerPhone = payload.get("customerPhone").toString().trim();
+        String customerAddress = payload.getOrDefault("customerAddress", "").toString().trim();
+        String mode = payload.get("paymentMode").toString().trim().toUpperCase();
+        String soldBy = payload.getOrDefault("soldBy", "system").toString();
+
+        double total = stock.getOnRoadPrice();
+        double cashAmt = 0.0;
+        double onlineAmt = 0.0;
+        double keptByUs = 0.0;
+        double remainingShowroom = 0.0;
+        String emiDetails = "";
+
+        switch (mode) {
+            case "EMI" -> {
+                double downPayment = parseDouble(payload.get("downPayment"));
+                if (downPayment < 0 || downPayment > total) {
+                    throw new IllegalArgumentException("Down payment must be between ₹0 and ₹" + total);
+                }
+                keptByUs = downPayment;
+                remainingShowroom = total - downPayment;
+                emiDetails = payload.getOrDefault("emiDetails", "Remaining turns to showroom").toString().trim();
+            }
+            case "ONLINE" -> {
+                onlineAmt = total;
+                keptByUs = total;
+                remainingShowroom = 0.0;
+            }
+            case "CASH" -> {
+                cashAmt = total;
+                keptByUs = total;
+                remainingShowroom = 0.0;
+            }
+            case "CASH_ONLINE" -> {
+                cashAmt = parseDouble(payload.get("cashAmount"));
+                onlineAmt = parseDouble(payload.get("onlineAmount"));
+                if (Math.abs((cashAmt + onlineAmt) - total) > 0.5) {
+                    throw new IllegalArgumentException("Cash (₹" + cashAmt + ") + Online (₹" + onlineAmt + ") must equal Total Price (₹" + total + ")");
+                }
+                keptByUs = total;
+                remainingShowroom = 0.0;
+            }
+            default -> throw new IllegalArgumentException("Invalid payment mode. Use EMI, ONLINE, CASH, or CASH_ONLINE.");
+        }
+
+        stock.setStatus("SOLD");
+        stock.setStockOutDate(LocalDateTime.now());
+        stockRepo.save(stock);
+
+        BikeSale sale = new BikeSale();
+        sale.setImeiNumber(cleanImei);
+        sale.setBikeBrand(stock.getBrand());
+        sale.setBikeModel(stock.getModelName());
+        sale.setBikeColor(stock.getColor());
+        sale.setCustomerName(customerName);
+        sale.setCustomerPhone(customerPhone);
+        sale.setCustomerAddress(customerAddress);
+        sale.setTotalAmount(total);
+        sale.setPaymentMode(mode);
+        sale.setCashAmount(cashAmt);
+        sale.setOnlineAmount(onlineAmt);
+        sale.setAmountKeptByUs(keptByUs);
+        sale.setRemainingShowroomAmount(remainingShowroom);
+        sale.setEmiDetails(emiDetails);
+        sale.setSoldBy(soldBy);
+        sale.setSaleDate(LocalDateTime.now());
+
+        return saleRepo.save(sale);
+    }
+
+    private double parseDouble(Object val) {
+        if (val == null || val.toString().isBlank()) return 0.0;
+        return Double.parseDouble(val.toString());
+    }
+
+    public Map<String, Object> trackByImei(String imeiNumber) {
+        String cleanImei = imeiNumber.trim();
+        BikeStock stock = stockRepo.findByImeiNumber(cleanImei)
+                .orElseThrow(() -> new IllegalArgumentException("No bike record found for IMEI: " + cleanImei));
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("stock", stock);
+        saleRepo.findByImeiNumber(cleanImei).ifPresent(sale -> result.put("sale", sale));
+        return result;
+    }
+
+    public Map<String, Object> getDashboardSummary() {
+        List<BikeStock> allStock = stockRepo.findAllByOrderByStockInDateDesc();
+        List<BikeSale> allSales = saleRepo.findAllByOrderBySaleDateDesc();
+
+        long inStockCount = allStock.stream().filter(b -> "IN_STOCK".equals(b.getStatus())).count();
+        long returnedCount = allStock.stream().filter(b -> "RETURNED_TO_SHOWROOM".equals(b.getStatus())).count();
+        long soldCount = allSales.size();
+
+        double totalCash = allSales.stream().mapToDouble(BikeSale::getCashAmount).sum();
+        double totalOnline = allSales.stream().mapToDouble(BikeSale::getOnlineAmount).sum();
+        double totalEmiDownPayment = allSales.stream()
+                .filter(s -> "EMI".equals(s.getPaymentMode()))
+                .mapToDouble(BikeSale::getAmountKeptByUs)
+                .sum();
+        double totalKeptByUs = allSales.stream().mapToDouble(BikeSale::getAmountKeptByUs).sum();
+        double totalRemainingToShowroom = allSales.stream().mapToDouble(BikeSale::getRemainingShowroomAmount).sum();
+
+        Map<String, Object> summary = new HashMap<>();
+        summary.put("totalBikesReceived", allStock.size());
+        summary.put("inStockCount", inStockCount);
+        summary.put("returnedCount", returnedCount);
+        summary.put("soldCount", soldCount);
+        summary.put("totalCash", totalCash);
+        summary.put("totalOnline", totalOnline);
+        summary.put("totalEmiDownPayment", totalEmiDownPayment);
+        summary.put("totalKeptByUs", totalKeptByUs);
+        summary.put("totalRemainingToShowroom", totalRemainingToShowroom);
+        return summary;
+    }
+}
