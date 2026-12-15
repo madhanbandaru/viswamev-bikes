@@ -1,6 +1,5 @@
 package com.viswamev.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.viswamev.model.AppUser;
 import com.viswamev.repository.AppUserRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,7 +33,6 @@ public class AuthService {
     private record OtpEntry(String code, Instant expiresAt) {}
 
     private final AppUserRepository userRepo;
-    private final ObjectMapper objectMapper = new ObjectMapper();
     private final HttpClient httpClient = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.ALWAYS)
             .connectTimeout(Duration.ofSeconds(10))
@@ -74,19 +72,23 @@ public class AuthService {
         }
 
         try {
-            Map<String, String> payload = Map.of(
-                    "secret", googleMailSecret,
-                    "to", email,
-                    "subject", "Viswam EV Bikes — Login OTP: " + otp,
-                    "body", "Hello " + user.getFullName() + ",\n\n"
-                            + "Your login OTP for Viswam EV Bikes Showroom is: " + otp + "\n"
-                            + "Valid for 5 minutes.\n\nRole: " + user.getRole()
+            String subject = "Viswam EV Bikes — Login OTP: " + otp;
+            String bodyText = "Hello " + user.getFullName() + ",\n\n"
+                    + "Your login OTP for Viswam EV Bikes Showroom is: " + otp + "\n"
+                    + "Valid for 5 minutes.\n\nRole: " + user.getRole();
+
+            String jsonPayload = String.format(
+                    "{\"secret\":\"%s\",\"to\":\"%s\",\"subject\":\"%s\",\"body\":\"%s\"}",
+                    escapeJson(googleMailSecret),
+                    escapeJson(email),
+                    escapeJson(subject),
+                    escapeJson(bodyText)
             );
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(googleMailWebhook.trim()))
                     .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)))
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
                     .build();
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
@@ -96,6 +98,15 @@ public class AuthService {
         } catch (Exception e) {
             throw new RuntimeException("Failed to send OTP email: " + e.getMessage());
         }
+    }
+
+    private String escapeJson(String value) {
+        if (value == null) return "";
+        return value
+                .replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\n", "\\n")
+                .replace("\r", "");
     }
 
     public Map<String, Object> verifyOtpAndLogin(String rawEmail, String rawOtp, HttpServletRequest request) {
