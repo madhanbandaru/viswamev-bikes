@@ -21,6 +21,7 @@ public class BikeStock {
     @Column(nullable = false)
     private String brand;
 
+    @com.fasterxml.jackson.annotation.JsonAlias("model")
     @Column(nullable = false)
     private String modelName;
 

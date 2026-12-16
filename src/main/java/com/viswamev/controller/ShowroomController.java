@@ -103,12 +103,48 @@ public class ShowroomController {
 
     @PostMapping("/stock")
     public ResponseEntity<?> addStock(@RequestBody BikeStock bike, Authentication auth) {
-        try {
-            bike.setAddedBy(auth != null ? auth.getName() : "system");
-            return ResponseEntity.ok(showroomService.addStockIn(bike));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        // 1. Admin-Only Security Check
+        boolean isAdmin = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        if (!isAdmin) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Only Admin can add new bike stock."));
         }
+
+        // 2. Basic Field Validations
+        if (bike.getImeiNumber() == null || bike.getImeiNumber().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "IMEI / Chassis Number is required."));
+        }
+        if (bike.getBrand() == null || bike.getBrand().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Brand is required."));
+        }
+        if (bike.getModelName() == null || bike.getModelName().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Model Name is required."));
+        }
+        if (bike.getColor() == null || bike.getColor().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Color is required."));
+        }
+        if (bike.getOnRoadPrice() <= 0) {
+            return ResponseEntity.badRequest().body(Map.of("error", "On-Road Price must be greater than 0."));
+        }
+
+        // 3. Duplicate IMEI Check
+        String cleanImei = bike.getImeiNumber().trim();
+        if (stockRepo.findByImeiNumber(cleanImei).isPresent()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Bike with IMEI " + cleanImei + " already exists in stock!"));
+        }
+
+        // 4. Set Default Fields & Save
+        bike.setImeiNumber(cleanImei);
+        bike.setBrand(bike.getBrand().trim());
+        bike.setModelName(bike.getModelName().trim());
+        bike.setColor(bike.getColor().trim());
+        bike.setStatus("IN_STOCK");
+        bike.setStockInDate(java.time.LocalDateTime.now());
+        bike.setAddedBy(auth.getName());
+
+        BikeStock saved = stockRepo.save(bike);
+        return ResponseEntity.ok(saved);
     }
 
 
