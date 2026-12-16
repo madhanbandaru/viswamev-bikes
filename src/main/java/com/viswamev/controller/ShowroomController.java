@@ -37,6 +37,88 @@ public class ShowroomController {
         return fittingRepo.findAllByOrderByCreatedDateDesc();
     }
 
+    @PostMapping("/stock")
+    public ResponseEntity<?> addStock(@RequestBody BikeStock bike, Authentication auth) {
+        try {
+            boolean isAdmin = auth != null && auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+            if (!isAdmin) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("error", "Only Admin can add new bike stock."));
+            }
+
+            if (bike.getImeiNumber() == null || bike.getImeiNumber().isBlank()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "IMEI / Chassis Number is required."));
+            }
+            if (bike.getBrand() == null || bike.getBrand().isBlank()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Brand is required."));
+            }
+            if (bike.getModelName() == null || bike.getModelName().isBlank()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Model Name is required."));
+            }
+            if (bike.getColor() == null || bike.getColor().isBlank()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Color is required."));
+            }
+            if (bike.getOnRoadPrice() < 0) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Price cannot be negative."));
+            }
+
+            String cleanImei = bike.getImeiNumber().trim();
+            if (stockRepo.findByImeiNumber(cleanImei).isPresent()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Bike with IMEI " + cleanImei + " already exists!"));
+            }
+
+            bike.setImeiNumber(cleanImei);
+            bike.setBrand(bike.getBrand().trim());
+            bike.setModelName(bike.getModelName().trim());
+            bike.setColor(bike.getColor().trim());
+            bike.setExtraCashPaid(Math.max(0, bike.getExtraCashPaid()));
+            bike.setStatus("IN_STOCK");
+            bike.setStockInDate(java.time.LocalDateTime.now());
+            bike.setAddedBy(auth.getName());
+
+            return ResponseEntity.ok(stockRepo.save(bike));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Failed to add stock"));
+        }
+    }
+
+    @PostMapping("/stock/{idOrImei}/return")
+    public ResponseEntity<?> returnBikeToShowroom(
+            @PathVariable String idOrImei,
+            @RequestBody(required = false) Map<String, String> body,
+            Authentication auth) {
+        try {
+            boolean isAdmin = auth != null && auth.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+            if (!isAdmin) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("error", "Only Admin can return stock."));
+            }
+
+            BikeStock bike = null;
+            if (idOrImei.matches("\\d+")) {
+                bike = stockRepo.findById(Long.parseLong(idOrImei)).orElse(null);
+            }
+            if (bike == null) {
+                bike = stockRepo.findByImeiNumber(idOrImei.trim()).orElse(null);
+            }
+            if (bike == null) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Bike not found: " + idOrImei));
+            }
+
+            if (!"IN_STOCK".equals(bike.getStatus())) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Only IN_STOCK bikes can be returned."));
+            }
+
+            bike.setStatus("RETURNED");
+            stockRepo.save(bike);
+            return ResponseEntity.ok(Map.of("message", "Bike returned to showroom successfully!", "bike", bike));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Return failed"));
+        }
+    }
+
 
 
     @PostMapping("/fittings")
@@ -103,47 +185,6 @@ public class ShowroomController {
         return stockRepo.findAllByOrderByStockInDateDesc();
     }
 
-    @PostMapping("/stock")
-    public ResponseEntity<?> addStock(@RequestBody BikeStock bike, Authentication auth) {
-        boolean isAdmin = auth != null && auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        if (!isAdmin) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("error", "Only Admin can add new bike stock."));
-        }
-
-        if (bike.getImeiNumber() == null || bike.getImeiNumber().isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "IMEI / Chassis Number is required."));
-        }
-        if (bike.getBrand() == null || bike.getBrand().isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Brand is required."));
-        }
-        if (bike.getModelName() == null || bike.getModelName().isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Model Name is required."));
-        }
-        if (bike.getColor() == null || bike.getColor().isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Color is required."));
-        }
-        if (bike.getOnRoadPrice() <= 0) {
-            return ResponseEntity.badRequest().body(Map.of("error", "On-Road Price must be greater than 0."));
-        }
-
-        String cleanImei = bike.getImeiNumber().trim();
-        if (stockRepo.findByImeiNumber(cleanImei).isPresent()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Bike with IMEI " + cleanImei + " already exists in stock!"));
-        }
-
-        bike.setImeiNumber(cleanImei);
-        bike.setBrand(bike.getBrand().trim());
-        bike.setModelName(bike.getModelName().trim());
-        bike.setColor(bike.getColor().trim());
-        bike.setExtraCashPaid(Math.max(0, bike.getExtraCashPaid()));
-        bike.setStatus("IN_STOCK");
-        bike.setStockInDate(java.time.LocalDateTime.now());
-        bike.setAddedBy(auth.getName());
-
-        return ResponseEntity.ok(stockRepo.save(bike));
-    }
 
 
     @PostMapping("/stock/{imei}/return")
@@ -242,46 +283,6 @@ public class ShowroomController {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
-
-    @PostMapping("/stock/{idOrImei}/return")
-    public ResponseEntity<?> returnBikeToShowroom(
-            @PathVariable String idOrImei,
-            @RequestBody(required = false) Map<String, String> body,
-            Authentication auth) {
-
-        boolean isAdmin = auth != null && auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        if (!isAdmin) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("error", "Only Admin can return stock."));
-        }
-
-        // Find by numeric ID first, otherwise fallback to IMEI number
-        BikeStock bike = null;
-        if (idOrImei.matches("\\d+")) {
-            bike = stockRepo.findById(Long.parseLong(idOrImei)).orElse(null);
-        }
-        if (bike == null) {
-            bike = stockRepo.findByImeiNumber(idOrImei.trim()).orElse(null);
-        }
-        if (bike == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Bike not found with ID/IMEI: " + idOrImei));
-        }
-
-        if (!"IN_STOCK".equals(bike.getStatus())) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Only IN_STOCK bikes can be returned."));
-        }
-
-        String reason = (body != null && body.get("reason") != null) ? body.get("reason") : "Returned to main showroom";
-        bike.setStatus("RETURNED");
-        // Un-comment the lines below if your BikeStock entity has returnDate / returnReason fields:
-        // bike.setReturnReason(reason);
-        // bike.setReturnDate(java.time.LocalDateTime.now());
-
-        stockRepo.save(bike);
-        return ResponseEntity.ok(Map.of("message", "Bike returned to showroom successfully!", "bike", bike));
-    }
-
 
 
 }
