@@ -102,6 +102,9 @@
             margin-top: 16px; padding: 18px; border: 1px solid var(--border);
             border-radius: 12px; background: #f8fafc; line-height: 1.7;
         }
+        .fitting-row {
+            display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: center; margin-bottom: 8px;
+        }
     </style>
 </head>
 <body>
@@ -187,30 +190,31 @@
                 <div class="stat-value" id="statSold">0</div>
                 <div class="stat-sub" style="color:var(--warning);">Returned: <span id="statReturned">0</span></div>
             </div>
-            <div class="stat-card">
+            <!-- ADMIN ONLY FINANCIAL CARDS -->
+            <div id="adminKeptCard" class="stat-card hidden">
                 <div class="stat-label">Amount Kept By Us</div>
                 <div class="stat-value" id="statKept">₹0</div>
                 <div class="stat-sub">Cash: <span id="statCash">₹0</span> | Online: <span id="statOnline">₹0</span></div>
             </div>
-            <div class="stat-card">
-                <div class="stat-label">Remaining Showroom</div>
-                <div class="stat-value" id="statRemaining">₹0</div>
-                <div class="stat-sub" style="color:#2563eb;">Payable to Main Showroom</div>
+            <div id="adminReturnEmiCard" class="stat-card hidden">
+                <div class="stat-label">Showroom Return Amount</div>
+                <div class="stat-value" id="statReturnedAmount">₹0</div>
+                <div class="stat-sub" style="color:#2563eb;">EMI Amount: <span id="statEmiTotal">₹0</span></div>
             </div>
         </div>
 
         <!-- Navigation Tabs -->
         <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('stockTab', this)">Stock & Stock-In</button>
-            <button class="tab-btn" onclick="switchTab('saleTab', this)">Record Sale</button>
-            <button class="tab-btn" onclick="switchTab('imeiTab', this)">Track IMEI</button>
+            <button id="stockTabBtn" class="tab-btn active hidden" onclick="switchTab('stockTab', this)">Stock & Stock-In</button>
+            <button id="saleTabBtn" class="tab-btn" onclick="switchTab('saleTab', this)">Record Sale</button>
+            <button id="fittingsTabBtn" class="tab-btn" onclick="switchTab('fittingsTab', this)">Bike Extra Fittings</button>
+            <button id="imeiTabBtn" class="tab-btn" onclick="switchTab('imeiTab', this)">Track IMEI</button>
             <button id="staffTabBtn" class="tab-btn hidden" onclick="switchTab('staffTab', this)">Staff & Users</button>
         </div>
 
-        <!-- TAB 1: STOCK & STOCK-IN -->
-        <div id="stockTab" class="tab-content">
-            <!-- Admin-Only Add Stock Card -->
-            <div id="adminAddStockCard" class="card hidden">
+        <!-- TAB 1: STOCK & STOCK-IN (ADMIN ONLY) -->
+        <div id="stockTab" class="tab-content hidden">
+            <div id="adminAddStockCard" class="card">
                 <h3>Add New Bike Stock (Admin Only)</h3>
                 <form onsubmit="addStock(event)" class="form-grid">
                     <div class="form-group">
@@ -328,7 +332,69 @@
             </div>
         </div>
 
-        <!-- TAB 3: TRACK IMEI -->
+        <!-- TAB 3: BIKE EXTRA FITTINGS -->
+        <div id="fittingsTab" class="tab-content hidden">
+            <div class="card">
+                <h3>Add Bike Extra Fittings / Accessories</h3>
+                <form onsubmit="saveExtraFittings(event)">
+                    <div class="form-grid" style="margin-bottom:16px;">
+                        <div class="form-group">
+                            <label>Bike IMEI Number *</label>
+                            <input type="text" id="fitImei" required placeholder="Enter Bike IMEI" />
+                        </div>
+                        <div class="form-group">
+                            <label>Customer Name *</label>
+                            <input type="text" id="fitCustName" required placeholder="Customer full name" />
+                        </div>
+                        <div class="form-group">
+                            <label>Customer Phone *</label>
+                            <input type="text" id="fitCustPhone" required placeholder="Customer phone number" />
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom:12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <label>Products / Fittings & Individual Prices *</label>
+                            <button type="button" class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="addFittingRow()">+ Add Product</button>
+                        </div>
+                        <div id="fittingItemsContainer">
+                            <div class="fitting-row">
+                                <input type="text" class="fit-product-name" placeholder="Product Name (e.g. Crash Guard / Mat / Helmet)" required />
+                                <input type="number" class="fit-product-price" placeholder="Price (₹)" min="0" required oninput="calculateFittingsTotal()" />
+                                <button type="button" class="btn btn-danger" onclick="removeFittingRow(this)">X</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-top:12px; border-top:1px solid var(--border);">
+                        <div style="font-size:16px; font-weight:800;">
+                            Total Fittings Amount: <span id="fitTotalDisplay" style="color:var(--primary);">₹0</span>
+                        </div>
+                        <button type="submit" class="btn">Save Extra Fittings</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <h3>Extra Fittings Records</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>IMEI</th>
+                            <th>Customer Details</th>
+                            <th>Products & Each Price</th>
+                            <th>Total Price</th>
+                            <th>Date</th>
+                        </tr>
+                        </thead>
+                        <tbody id="fittingsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: TRACK IMEI -->
         <div id="imeiTab" class="tab-content hidden">
             <div class="card">
                 <h3>Track Complete Bike Journey by IMEI</h3>
@@ -340,7 +406,7 @@
             </div>
         </div>
 
-        <!-- TAB 4: STAFF & USERS (ADMIN ONLY) -->
+        <!-- TAB 5: STAFF & USERS (ADMIN ONLY) -->
         <div id="staffTab" class="tab-content hidden">
             <div class="card">
                 <h3>Add Showroom Staff / Admin</h3>
@@ -356,7 +422,7 @@
                     <div class="form-group">
                         <label>Role *</label>
                         <select id="newUserRole">
-                            <option value="EMPLOYEE">EMPLOYEE (View & Record Sales)</option>
+                            <option value="EMPLOYEE">EMPLOYEE (Record Sales & Track IMEI)</option>
                             <option value="ADMIN">ADMIN (Full Access)</option>
                         </select>
                     </div>
@@ -470,11 +536,23 @@
         document.getElementById('navUserRole').textContent = currentUser.role;
 
         const isAdmin = currentUser.role === 'ADMIN';
-        document.getElementById('adminAddStockCard').classList.toggle('hidden', !isAdmin);
+
+        // Admin-only sections & financial cards
+        document.getElementById('stockTabBtn').classList.toggle('hidden', !isAdmin);
         document.getElementById('staffTabBtn').classList.toggle('hidden', !isAdmin);
         document.getElementById('exportBtn').classList.toggle('hidden', !isAdmin);
+        document.getElementById('adminKeptCard').classList.toggle('hidden', !isAdmin);
+        document.getElementById('adminReturnEmiCard').classList.toggle('hidden', !isAdmin);
+
+        // Default active tab: Admin -> Stock & Stock-In, Employee -> Record Sale
+        if (isAdmin) {
+            switchTab('stockTab', document.getElementById('stockTabBtn'));
+        } else {
+            switchTab('saleTab', document.getElementById('saleTabBtn'));
+        }
 
         loadDashboardData();
+        loadExtraFittings();
         if (isAdmin) loadUsers();
     }
 
@@ -482,10 +560,10 @@
         document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         document.getElementById(tabId).classList.remove('hidden');
-        btn.classList.add('active');
+        if (btn) btn.classList.add('active');
     }
 
-    // 3. LOAD STOCK & STATS
+    // 3. LOAD STOCK & STATS (WITH RETURNED AMOUNT & EMI SEPARATE TALLY)
     async function loadDashboardData() {
         try {
             const [stockRes, statsRes] = await Promise.all([
@@ -498,16 +576,27 @@
                 renderStockTable();
                 populateSaleDropdown();
             }
+
+            // Calculate returned bikes total amount from stock list
+            const returnedBikes = allStock.filter(b => b.status === 'RETURNED' || b.status === 'RETURNED_TO_SHOWROOM');
+            const returnedAmountTotal = returnedBikes.reduce((sum, b) => sum + Number(b.onRoadPrice || 0), 0);
+
             if (statsRes.ok) {
                 const s = await statsRes.json();
                 document.getElementById('statInStock').textContent = s.inStock ?? 0;
                 document.getElementById('statTotalRec').textContent = s.totalReceived ?? 0;
                 document.getElementById('statSold').textContent = s.sold ?? 0;
-                document.getElementById('statReturned').textContent = s.returned ?? 0;
+                document.getElementById('statReturned').textContent = s.returned ?? returnedBikes.length;
+
+                // Admin Financial Cards
                 document.getElementById('statKept').textContent = '₹' + Number(s.amountKeptByUs || 0).toLocaleString('en-IN');
                 document.getElementById('statCash').textContent = '₹' + Number(s.cashTotal || 0).toLocaleString('en-IN');
                 document.getElementById('statOnline').textContent = '₹' + Number(s.onlineTotal || 0).toLocaleString('en-IN');
-                document.getElementById('statRemaining').textContent = '₹' + Number(s.remainingShowroom || 0).toLocaleString('en-IN');
+
+                const finalReturnedAmt = s.returnedAmount != null ? Number(s.returnedAmount) : returnedAmountTotal;
+                const finalEmiAmt = Number(s.emiTotal ?? s.emiDownPayments ?? 0);
+                document.getElementById('statReturnedAmount').textContent = '₹' + finalReturnedAmt.toLocaleString('en-IN');
+                document.getElementById('statEmiTotal').textContent = '₹' + finalEmiAmt.toLocaleString('en-IN');
             }
         } catch (e) {
             console.error('Error loading dashboard:', e);
@@ -639,7 +728,99 @@
         loadDashboardData();
     }
 
-    // 6. ADMIN REVERT SALE & RETURN STOCK
+    // 6. BIKE EXTRA FITTINGS (IMEI + CUSTOMER + EACH PRODUCT PRICE)
+    function addFittingRow() {
+        const container = document.getElementById('fittingItemsContainer');
+        const row = document.createElement('div');
+        row.className = 'fitting-row';
+        row.innerHTML = `
+            <input type="text" class="fit-product-name" placeholder="Product Name (e.g. Side Stand / Mat / Guard)" required />
+            <input type="number" class="fit-product-price" placeholder="Price (₹)" min="0" required oninput="calculateFittingsTotal()" />
+            <button type="button" class="btn btn-danger" onclick="removeFittingRow(this)">X</button>
+        `;
+        container.appendChild(row);
+    }
+
+    function removeFittingRow(btn) {
+        const container = document.getElementById('fittingItemsContainer');
+        if (container.children.length > 1) {
+            btn.parentElement.remove();
+            calculateFittingsTotal();
+        }
+    }
+
+    function calculateFittingsTotal() {
+        let total = 0;
+        document.querySelectorAll('.fit-product-price').forEach(inp => {
+            total += Number(inp.value || 0);
+        });
+        document.getElementById('fitTotalDisplay').textContent = '₹' + total.toLocaleString('en-IN');
+        return total;
+    }
+
+    async function saveExtraFittings(e) {
+        e.preventDefault();
+        const items = [];
+        document.querySelectorAll('#fittingItemsContainer .fitting-row').forEach(row => {
+            const name = row.querySelector('.fit-product-name').value.trim();
+            const price = Number(row.querySelector('.fit-product-price').value || 0);
+            if (name) items.push({ productName: name, price });
+        });
+
+        const payload = {
+            imeiNumber: document.getElementById('fitImei').value.trim(),
+            customerName: document.getElementById('fitCustName').value.trim(),
+            customerPhone: document.getElementById('fitCustPhone').value.trim(),
+            items,
+            totalAmount: calculateFittingsTotal()
+        };
+
+        const res = await fetch('/api/fittings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) { alert(data.error || 'Failed to save extra fittings'); return; }
+        alert('Extra fittings saved!');
+        e.target.reset();
+        document.getElementById('fittingItemsContainer').innerHTML = `
+            <div class="fitting-row">
+                <input type="text" class="fit-product-name" placeholder="Product Name (e.g. Crash Guard / Mat / Helmet)" required />
+                <input type="number" class="fit-product-price" placeholder="Price (₹)" min="0" required oninput="calculateFittingsTotal()" />
+                <button type="button" class="btn btn-danger" onclick="removeFittingRow(this)">X</button>
+            </div>
+        `;
+        calculateFittingsTotal();
+        loadExtraFittings();
+    }
+
+    async function loadExtraFittings() {
+        try {
+            const res = await fetch('/api/fittings', { credentials: 'include' });
+            if (!res.ok) return;
+            const list = await res.json();
+            document.getElementById('fittingsTableBody').innerHTML = list.map(f => {
+                const itemsText = Array.isArray(f.items)
+                    ? f.items.map(i => `${i.productName}: ₹${Number(i.price).toLocaleString('en-IN')}`).join(', ')
+                    : (f.itemsSummary || '-');
+                return `
+                    <tr>
+                        <td><strong>${f.imeiNumber}</strong></td>
+                        <td>${f.customerName} (${f.customerPhone})</td>
+                        <td>${itemsText}</td>
+                        <td><strong>₹${Number(f.totalAmount || 0).toLocaleString('en-IN')}</strong></td>
+                        <td>${formatDate(f.createdDate)}</td>
+                    </tr>
+                `;
+            }).join('');
+        } catch (e) {
+            console.error('Fittings load error:', e);
+        }
+    }
+
+    // 7. ADMIN REVERT SALE & RETURN STOCK
     async function revertSale(id) {
         if (!confirm('Revert this sale and move the bike back to IN_STOCK?')) return;
         const res = await fetch(`/api/stock/${id}/revert-sale`, { method: 'POST', credentials: 'include' });
@@ -663,7 +844,7 @@
         loadDashboardData();
     }
 
-    // 7. IMEI TRACKING
+    // 8. IMEI TRACKING (INCLUDING EXTRA FITTINGS)
     async function trackImei() {
         const imei = document.getElementById('searchImeiInput').value.trim();
         const box = document.getElementById('imeiResultBox');
@@ -677,6 +858,8 @@
         }
         const b = data.bike;
         const s = data.sale;
+        const fittings = data.fittings || [];
+
         let html = `
         <div style="font-size:18px; font-weight:800;">${b.brand} ${b.model} (${b.color}) — IMEI: ${b.imeiNumber}</div>
         <div><strong>Current Status:</strong> ${b.status} | <strong>On-Road Price:</strong> ₹${Number(b.onRoadPrice).toLocaleString('en-IN')}</div>
@@ -691,10 +874,20 @@
           <div><strong>EMI / Notes:</strong> ${s.emiDetails || '-'}</div>
         `;
         }
+        if (fittings.length > 0) {
+            const fitLines = fittings.map(f =>
+                `<div>• ${f.itemsSummary} — <strong>Total: ₹${Number(f.totalAmount).toLocaleString('en-IN')}</strong> (${formatDate(f.createdDate)})</div>`
+            ).join('');
+            html += `
+              <hr style="border:none; border-top:1px solid var(--border); margin:10px 0;">
+              <div><strong>Extra Fittings Added:</strong></div>
+              ${fitLines}
+            `;
+        }
         box.innerHTML = html;
     }
 
-    // 8. ADMIN STAFF MANAGEMENT
+    // 9. ADMIN STAFF MANAGEMENT
     async function loadUsers() {
         const res = await fetch('/api/users', { credentials: 'include' });
         if (!res.ok) return;

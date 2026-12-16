@@ -1,8 +1,10 @@
 package com.viswamev.controller;
 
 import com.viswamev.model.BikeStock;
+import com.viswamev.model.ExtraFitting;
 import com.viswamev.repository.BikeSaleRepository;
 import com.viswamev.repository.BikeStockRepository;
+import com.viswamev.repository.ExtraFittingRepository;
 import com.viswamev.service.AuthService;
 import com.viswamev.service.ExcelExportService;
 import com.viswamev.service.ShowroomService;
@@ -28,6 +30,57 @@ public class ShowroomController {
     private final BikeSaleRepository saleRepo;
     private final AuthService authService;
     private final ExcelExportService excelService;
+    private final ExtraFittingRepository fittingRepo;
+
+    @GetMapping("/fittings")
+    public List<ExtraFitting> getAllFittings() {
+        return fittingRepo.findAllByOrderByCreatedDateDesc();
+    }
+
+    @PostMapping("/fittings")
+    @SuppressWarnings("unchecked")
+    public ResponseEntity<?> saveExtraFittings(@RequestBody Map<String, Object> body, Authentication auth) {
+        String imei = String.valueOf(body.getOrDefault("imeiNumber", "")).trim();
+        String custName = String.valueOf(body.getOrDefault("customerName", "")).trim();
+        String custPhone = String.valueOf(body.getOrDefault("customerPhone", "")).trim();
+
+        if (imei.isEmpty() || custName.isEmpty() || custPhone.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "IMEI, Customer Name, and Phone are required."));
+        }
+
+        Object rawItems = body.get("items");
+        if (!(rawItems instanceof List<?> items) || items.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Please add at least one product."));
+        }
+
+        StringBuilder summary = new StringBuilder();
+        double calculatedTotal = 0;
+
+        for (Object obj : items) {
+            if (obj instanceof Map<?, ?> item) {
+                String pName = String.valueOf(item.get("productName") != null ? item.get("productName") : "").trim();
+                double pPrice = Double.parseDouble(String.valueOf(item.get("price") != null ? item.get("price") : 0));
+                if (!pName.isEmpty()) {
+                    if (!summary.isEmpty()) summary.append(", ");
+                    summary.append(pName).append(": ₹").append(String.format("%,.0f", pPrice));
+                    calculatedTotal += pPrice;
+                }
+            }
+        }
+
+        ExtraFitting fitting = new ExtraFitting();
+        fitting.setImeiNumber(imei);
+        fitting.setCustomerName(custName);
+        fitting.setCustomerPhone(custPhone);
+        fitting.setItemsSummary(summary.toString());
+        fitting.setTotalAmount(calculatedTotal);
+        fitting.setAddedBy(auth != null ? auth.getName() : "Unknown");
+        fitting.setCreatedDate(java.time.LocalDateTime.now());
+
+        fittingRepo.save(fitting);
+        return ResponseEntity.ok(Map.of("message", "Extra fittings saved successfully!", "totalAmount", calculatedTotal));
+    }
+
 
     @GetMapping("/health")
     public Map<String, Object> health() {
@@ -58,6 +111,7 @@ public class ShowroomController {
         }
     }
 
+
     @PostMapping("/stock/{imei}/return")
     public ResponseEntity<?> returnToShowroom(@PathVariable String imei, @RequestBody(required = false) Map<String, String> body) {
         try {
@@ -86,7 +140,9 @@ public class ShowroomController {
     @GetMapping("/track/{imei}")
     public ResponseEntity<?> trackImei(@PathVariable String imei) {
         try {
-            return ResponseEntity.ok(showroomService.trackByImei(imei));
+            Map<String, Object> result = new java.util.HashMap<>(showroomService.trackByImei(imei));
+            result.put("fittings", fittingRepo.findByImeiNumberOrderByCreatedDateDesc(imei.trim()));
+            return ResponseEntity.ok(result);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
