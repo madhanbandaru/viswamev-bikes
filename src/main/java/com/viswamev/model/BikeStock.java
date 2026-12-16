@@ -25,6 +25,8 @@ public class BikeStock {
     @Column(nullable = false)
     private String modelName;
 
+    private double extraCashPaid;
+
     private String color;
 
     @Column(nullable = false)

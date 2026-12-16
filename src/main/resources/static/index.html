@@ -47,8 +47,10 @@
         }
         .stat-card {
             background: var(--card); padding: 20px; border-radius: 14px; border: 1px solid var(--border);
-            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03); transition: transform 0.15s ease, border-color 0.15s ease;
         }
+        .stat-card.clickable { cursor: pointer; }
+        .stat-card.clickable:hover { border-color: var(--primary); transform: translateY(-2px); }
         .stat-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
         .stat-value { font-size: 28px; font-weight: 800; margin: 8px 0 4px; }
         .stat-sub { font-size: 13px; color: var(--primary); font-weight: 600; }
@@ -104,6 +106,11 @@
         }
         .fitting-row {
             display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: center; margin-bottom: 8px;
+        }
+        .balance-banner {
+            background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+            padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between;
+            align-items: center; flex-wrap: wrap; gap: 10px; font-size: 14px;
         }
     </style>
 </head>
@@ -196,10 +203,12 @@
                 <div class="stat-value" id="statKept">₹0</div>
                 <div class="stat-sub">Cash: <span id="statCash">₹0</span> | Online: <span id="statOnline">₹0</span></div>
             </div>
-            <div id="adminReturnEmiCard" class="stat-card hidden">
-                <div class="stat-label">Showroom Return Amount</div>
-                <div class="stat-value" id="statReturnedAmount">₹0</div>
-                <div class="stat-sub" style="color:#2563eb;">EMI Amount: <span id="statEmiTotal">₹0</span></div>
+            <div id="adminReturnEmiCard" class="stat-card clickable hidden" onclick="goToAddStockFromCard()" title="Click to add new bike stock using Showroom Return & EMI balance">
+                <div class="stat-label">Showroom Return & EMI ↗</div>
+                <div class="stat-value" id="statShowroomNet">₹0</div>
+                <div class="stat-sub" style="color:#2563eb;">
+                    Return Sent: <span id="statReturnedAmount">₹0</span> | EMI: <span id="statEmiTotal">₹0</span>
+                </div>
             </div>
         </div>
 
@@ -215,7 +224,22 @@
         <!-- TAB 1: STOCK & STOCK-IN (ADMIN ONLY) -->
         <div id="stockTab" class="tab-content hidden">
             <div id="adminAddStockCard" class="card">
-                <h3>Add New Bike Stock (Admin Only)</h3>
+                <h3>Add New Bike Stock / Showroom Purchase (Admin Only)</h3>
+
+                <div class="balance-banner">
+                    <div>
+                        <strong>Showroom Return + EMI Available:</strong>
+                        <span id="bannerShowroomBalance" style="font-weight:800; font-size:16px; margin-left:6px;">₹0</span>
+                        <span style="color:var(--muted); font-size:12px; margin-left:8px;">
+                            (Return Sent: <span id="bannerReturnSent">₹0</span> | EMI: <span id="bannerEmiAmt">₹0</span> | Extra Cash Paid: <span id="bannerExtraCash">₹0</span>)
+                        </span>
+                    </div>
+                    <div>
+                        <strong>After This Bike Purchase:</strong>
+                        <span id="bannerAfterPurchase" style="font-weight:800; font-size:16px; margin-left:6px;">₹0</span>
+                    </div>
+                </div>
+
                 <form onsubmit="addStock(event)" class="form-grid">
                     <div class="form-group">
                         <label>IMEI / Chassis Number *</label>
@@ -234,8 +258,12 @@
                         <input type="text" id="stColor" required placeholder="e.g. Gold / Matte Black" />
                     </div>
                     <div class="form-group">
-                        <label>On-Road Price (₹) *</label>
-                        <input type="number" id="stPrice" required min="1" placeholder="125000" />
+                        <label>Bike Purchase / On-Road Price (₹) *</label>
+                        <input type="number" id="stPrice" required min="1" placeholder="125000" oninput="previewShowroomBalanceAfterPurchase()" />
+                    </div>
+                    <div class="form-group">
+                        <label>Extra Cash Paid to Showroom (₹)</label>
+                        <input type="number" id="stExtraCash" value="0" min="0" placeholder="0" oninput="previewShowroomBalanceAfterPurchase()" />
                     </div>
                     <div class="form-group" style="justify-content:flex-end;">
                         <button type="submit" class="btn">Add to Showroom Stock</button>
@@ -252,6 +280,7 @@
                             <th>IMEI</th>
                             <th>Bike Details</th>
                             <th>Price</th>
+                            <th>Extra Cash</th>
                             <th>Status</th>
                             <th>Stock-In Date</th>
                             <th>Actions</th>
@@ -456,6 +485,12 @@
 <script>
     let currentUser = null;
     let allStock = [];
+    let currentShowroomAvailable = 0;
+
+    function formatRupees(val) {
+        const num = Number(val || 0);
+        return (num < 0 ? '-₹' : '₹') + Math.abs(num).toLocaleString('en-IN');
+    }
 
     // 1. PERSIST SESSION ACROSS REFRESH
     async function checkAuthOnLoad() {
@@ -537,14 +572,12 @@
 
         const isAdmin = currentUser.role === 'ADMIN';
 
-        // Admin-only sections & financial cards
         document.getElementById('stockTabBtn').classList.toggle('hidden', !isAdmin);
         document.getElementById('staffTabBtn').classList.toggle('hidden', !isAdmin);
         document.getElementById('exportBtn').classList.toggle('hidden', !isAdmin);
         document.getElementById('adminKeptCard').classList.toggle('hidden', !isAdmin);
         document.getElementById('adminReturnEmiCard').classList.toggle('hidden', !isAdmin);
 
-        // Default active tab: Admin -> Stock & Stock-In, Employee -> Record Sale
         if (isAdmin) {
             switchTab('stockTab', document.getElementById('stockTabBtn'));
         } else {
@@ -563,7 +596,24 @@
         if (btn) btn.classList.add('active');
     }
 
-    // 3. LOAD STOCK & STATS (WITH RETURNED AMOUNT & EMI SEPARATE TALLY)
+    // CLICKING "SHOWROOM RETURN & EMI" CARD REDIRECTS TO ADD STOCK FORM
+    function goToAddStockFromCard() {
+        switchTab('stockTab', document.getElementById('stockTabBtn'));
+        const card = document.getElementById('adminAddStockCard');
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('stImei').focus();
+    }
+
+    function previewShowroomBalanceAfterPurchase() {
+        const bikePrice = Number(document.getElementById('stPrice').value || 0);
+        const extraCash = Number(document.getElementById('stExtraCash').value || 0);
+        const remaining = currentShowroomAvailable + extraCash - bikePrice;
+        const el = document.getElementById('bannerAfterPurchase');
+        el.textContent = formatRupees(remaining);
+        el.style.color = remaining < 0 ? 'var(--danger)' : 'var(--primary)';
+    }
+
+    // 3. LOAD STOCK & STATS (SHOWROOM RETURN + EMI - PURCHASED BIKES + EXTRA CASH)
     async function loadDashboardData() {
         try {
             const [stockRes, statsRes] = await Promise.all([
@@ -577,9 +627,12 @@
                 populateSaleDropdown();
             }
 
-            // Calculate returned bikes total amount from stock list
             const returnedBikes = allStock.filter(b => b.status === 'RETURNED' || b.status === 'RETURNED_TO_SHOWROOM');
             const returnedAmountTotal = returnedBikes.reduce((sum, b) => sum + Number(b.onRoadPrice || 0), 0);
+
+            // Total bikes purchased into showroom stock & extra cash paid
+            const totalPurchasedCost = allStock.reduce((sum, b) => sum + Number(b.onRoadPrice || 0), 0);
+            const totalExtraCashPaid = allStock.reduce((sum, b) => sum + Number(b.extraCashPaid || 0), 0);
 
             if (statsRes.ok) {
                 const s = await statsRes.json();
@@ -588,15 +641,31 @@
                 document.getElementById('statSold').textContent = s.sold ?? 0;
                 document.getElementById('statReturned').textContent = s.returned ?? returnedBikes.length;
 
-                // Admin Financial Cards
-                document.getElementById('statKept').textContent = '₹' + Number(s.amountKeptByUs || 0).toLocaleString('en-IN');
-                document.getElementById('statCash').textContent = '₹' + Number(s.cashTotal || 0).toLocaleString('en-IN');
-                document.getElementById('statOnline').textContent = '₹' + Number(s.onlineTotal || 0).toLocaleString('en-IN');
+                document.getElementById('statKept').textContent = formatRupees(s.amountKeptByUs || 0);
+                document.getElementById('statCash').textContent = formatRupees(s.cashTotal || 0);
+                document.getElementById('statOnline').textContent = formatRupees(s.onlineTotal || 0);
 
                 const finalReturnedAmt = s.returnedAmount != null ? Number(s.returnedAmount) : returnedAmountTotal;
                 const finalEmiAmt = Number(s.emiTotal ?? s.emiDownPayments ?? 0);
-                document.getElementById('statReturnedAmount').textContent = '₹' + finalReturnedAmt.toLocaleString('en-IN');
-                document.getElementById('statEmiTotal').textContent = '₹' + finalEmiAmt.toLocaleString('en-IN');
+
+                // Net Showroom Balance = (Returned Bikes + EMI Amount + Extra Cash Paid) - All Purchased Bikes Price
+                currentShowroomAvailable = (finalReturnedAmt + finalEmiAmt + totalExtraCashPaid) - totalPurchasedCost;
+
+                const netEl = document.getElementById('statShowroomNet');
+                netEl.textContent = formatRupees(currentShowroomAvailable);
+                netEl.style.color = currentShowroomAvailable < 0 ? 'var(--danger)' : 'var(--text)';
+
+                document.getElementById('statReturnedAmount').textContent = formatRupees(finalReturnedAmt);
+                document.getElementById('statEmiTotal').textContent = formatRupees(finalEmiAmt);
+
+                // Update Stock-In Banner
+                const bannerBal = document.getElementById('bannerShowroomBalance');
+                bannerBal.textContent = formatRupees(currentShowroomAvailable);
+                bannerBal.style.color = currentShowroomAvailable < 0 ? 'var(--danger)' : 'var(--primary)';
+                document.getElementById('bannerReturnSent').textContent = formatRupees(finalReturnedAmt);
+                document.getElementById('bannerEmiAmt').textContent = formatRupees(finalEmiAmt);
+                document.getElementById('bannerExtraCash').textContent = formatRupees(totalExtraCashPaid);
+                previewShowroomBalanceAfterPurchase();
             }
         } catch (e) {
             console.error('Error loading dashboard:', e);
@@ -621,6 +690,7 @@
             <td><strong>${b.imeiNumber}</strong></td>
             <td>${brand} ${model} (${b.color})</td>
             <td>₹${Number(b.onRoadPrice).toLocaleString('en-IN')}</td>
+            <td>₹${Number(b.extraCashPaid || 0).toLocaleString('en-IN')}</td>
             <td><span class="badge ${badgeClass}">${b.status}</span></td>
             <td>${formatDate(b.stockInDate)}</td>
             <td>${actions}</td>
@@ -640,7 +710,7 @@
             }).join('');
     }
 
-    // 4. ADMIN ADD STOCK (MATCHES BikeStock brandName & modelName)
+    // 4. ADMIN ADD STOCK (ALLOWS NEGATIVE SHOWROOM BALANCE & EXTRA CASH PAID)
     async function addStock(e) {
         e.preventDefault();
         const brandVal = document.getElementById('stBrand').value.trim();
@@ -652,7 +722,8 @@
             brand: brandVal,
             model: modelVal,
             color: document.getElementById('stColor').value.trim(),
-            onRoadPrice: Number(document.getElementById('stPrice').value)
+            onRoadPrice: Number(document.getElementById('stPrice').value),
+            extraCashPaid: Number(document.getElementById('stExtraCash').value || 0)
         };
         const res = await fetch('/api/stock', {
             method: 'POST',
@@ -663,6 +734,7 @@
         const data = await res.json();
         if (!res.ok) { alert(data.error || 'Failed to add stock'); return; }
         e.target.reset();
+        document.getElementById('stExtraCash').value = 0;
         loadDashboardData();
     }
 
@@ -738,7 +810,7 @@
         loadDashboardData();
     }
 
-    // 6. BIKE EXTRA FITTINGS (IMEI + CUSTOMER + EACH PRODUCT PRICE)
+    // 6. BIKE EXTRA FITTINGS
     function addFittingRow() {
         const container = document.getElementById('fittingItemsContainer');
         const row = document.createElement('div');
@@ -874,7 +946,7 @@
 
         let html = `
         <div style="font-size:18px; font-weight:800;">${brand} ${model} (${b.color}) — IMEI: ${b.imeiNumber}</div>
-        <div><strong>Current Status:</strong> ${b.status} | <strong>On-Road Price:</strong> ₹${Number(b.onRoadPrice).toLocaleString('en-IN')}</div>
+        <div><strong>Current Status:</strong> ${b.status} | <strong>On-Road Price:</strong> ₹${Number(b.onRoadPrice).toLocaleString('en-IN')} | <strong>Extra Cash Paid:</strong> ₹${Number(b.extraCashPaid || 0).toLocaleString('en-IN')}</div>
         <div><strong>Stock-In Date:</strong> ${formatDate(b.stockInDate)} (Added by: ${b.addedBy || '-'})</div>
       `;
         if (s) {

@@ -37,6 +37,8 @@ public class ShowroomController {
         return fittingRepo.findAllByOrderByCreatedDateDesc();
     }
 
+
+
     @PostMapping("/fittings")
     @SuppressWarnings("unchecked")
     public ResponseEntity<?> saveExtraFittings(@RequestBody Map<String, Object> body, Authentication auth) {
@@ -103,7 +105,6 @@ public class ShowroomController {
 
     @PostMapping("/stock")
     public ResponseEntity<?> addStock(@RequestBody BikeStock bike, Authentication auth) {
-        // 1. Admin-Only Security Check
         boolean isAdmin = auth != null && auth.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
         if (!isAdmin) {
@@ -111,7 +112,6 @@ public class ShowroomController {
                     .body(Map.of("error", "Only Admin can add new bike stock."));
         }
 
-        // 2. Basic Field Validations
         if (bike.getImeiNumber() == null || bike.getImeiNumber().isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("error", "IMEI / Chassis Number is required."));
         }
@@ -128,23 +128,21 @@ public class ShowroomController {
             return ResponseEntity.badRequest().body(Map.of("error", "On-Road Price must be greater than 0."));
         }
 
-        // 3. Duplicate IMEI Check
         String cleanImei = bike.getImeiNumber().trim();
         if (stockRepo.findByImeiNumber(cleanImei).isPresent()) {
             return ResponseEntity.badRequest().body(Map.of("error", "Bike with IMEI " + cleanImei + " already exists in stock!"));
         }
 
-        // 4. Set Default Fields & Save
         bike.setImeiNumber(cleanImei);
         bike.setBrand(bike.getBrand().trim());
         bike.setModelName(bike.getModelName().trim());
         bike.setColor(bike.getColor().trim());
+        bike.setExtraCashPaid(Math.max(0, bike.getExtraCashPaid()));
         bike.setStatus("IN_STOCK");
         bike.setStockInDate(java.time.LocalDateTime.now());
         bike.setAddedBy(auth.getName());
 
-        BikeStock saved = stockRepo.save(bike);
-        return ResponseEntity.ok(saved);
+        return ResponseEntity.ok(stockRepo.save(bike));
     }
 
 
