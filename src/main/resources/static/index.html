@@ -614,10 +614,12 @@
             } else if (isAdmin && b.status === 'SOLD') {
                 actions = `<button class="btn btn-danger" onclick="revertSale(${b.id})">Revert Sale</button>`;
             }
+            const brand = b.brandName || b.brand || '';
+            const model = b.modelName || b.model || '';
             return `
           <tr>
             <td><strong>${b.imeiNumber}</strong></td>
-            <td>${b.brand} ${b.model} (${b.color})</td>
+            <td>${brand} ${model} (${b.color})</td>
             <td>₹${Number(b.onRoadPrice).toLocaleString('en-IN')}</td>
             <td><span class="badge ${badgeClass}">${b.status}</span></td>
             <td>${formatDate(b.stockInDate)}</td>
@@ -631,16 +633,24 @@
         const select = document.getElementById('saleBikeSelect');
         const available = allStock.filter(b => b.status === 'IN_STOCK');
         select.innerHTML = '<option value="">-- Choose In-Stock Bike --</option>' +
-            available.map(b => `<option value="${b.id}" data-price="${b.onRoadPrice}" data-imei="${b.imeiNumber}">${b.brand} ${b.model} (${b.color}) — IMEI: ${b.imeiNumber} — ₹${Number(b.onRoadPrice).toLocaleString('en-IN')}</option>`).join('');
+            available.map(b => {
+                const brand = b.brandName || b.brand || '';
+                const model = b.modelName || b.model || '';
+                return `<option value="${b.id}" data-price="${b.onRoadPrice}" data-imei="${b.imeiNumber}">${brand} ${model} (${b.color}) — IMEI: ${b.imeiNumber} — ₹${Number(b.onRoadPrice).toLocaleString('en-IN')}</option>`;
+            }).join('');
     }
 
-    // 4. ADMIN ADD STOCK
+    // 4. ADMIN ADD STOCK (MATCHES BikeStock brandName & modelName)
     async function addStock(e) {
         e.preventDefault();
+        const brandVal = document.getElementById('stBrand').value.trim();
+        const modelVal = document.getElementById('stModel').value.trim();
         const payload = {
             imeiNumber: document.getElementById('stImei').value.trim(),
-            brand: document.getElementById('stBrand').value.trim(),
-            model: document.getElementById('stModel').value.trim(),
+            brandName: brandVal,
+            modelName: modelVal,
+            brand: brandVal,
+            model: modelVal,
             color: document.getElementById('stColor').value.trim(),
             onRoadPrice: Number(document.getElementById('stPrice').value)
         };
@@ -859,9 +869,11 @@
         const b = data.bike;
         const s = data.sale;
         const fittings = data.fittings || [];
+        const brand = b.brandName || b.brand || '';
+        const model = b.modelName || b.model || '';
 
         let html = `
-        <div style="font-size:18px; font-weight:800;">${b.brand} ${b.model} (${b.color}) — IMEI: ${b.imeiNumber}</div>
+        <div style="font-size:18px; font-weight:800;">${brand} ${model} (${b.color}) — IMEI: ${b.imeiNumber}</div>
         <div><strong>Current Status:</strong> ${b.status} | <strong>On-Road Price:</strong> ₹${Number(b.onRoadPrice).toLocaleString('en-IN')}</div>
         <div><strong>Stock-In Date:</strong> ${formatDate(b.stockInDate)} (Added by: ${b.addedBy || '-'})</div>
       `;
