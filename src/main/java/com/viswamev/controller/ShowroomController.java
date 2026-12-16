@@ -242,4 +242,46 @@ public class ShowroomController {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
+
+    @PostMapping("/stock/{idOrImei}/return")
+    public ResponseEntity<?> returnBikeToShowroom(
+            @PathVariable String idOrImei,
+            @RequestBody(required = false) Map<String, String> body,
+            Authentication auth) {
+
+        boolean isAdmin = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        if (!isAdmin) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Only Admin can return stock."));
+        }
+
+        // Find by numeric ID first, otherwise fallback to IMEI number
+        BikeStock bike = null;
+        if (idOrImei.matches("\\d+")) {
+            bike = stockRepo.findById(Long.parseLong(idOrImei)).orElse(null);
+        }
+        if (bike == null) {
+            bike = stockRepo.findByImeiNumber(idOrImei.trim()).orElse(null);
+        }
+        if (bike == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Bike not found with ID/IMEI: " + idOrImei));
+        }
+
+        if (!"IN_STOCK".equals(bike.getStatus())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Only IN_STOCK bikes can be returned."));
+        }
+
+        String reason = (body != null && body.get("reason") != null) ? body.get("reason") : "Returned to main showroom";
+        bike.setStatus("RETURNED");
+        // Un-comment the lines below if your BikeStock entity has returnDate / returnReason fields:
+        // bike.setReturnReason(reason);
+        // bike.setReturnDate(java.time.LocalDateTime.now());
+
+        stockRepo.save(bike);
+        return ResponseEntity.ok(Map.of("message", "Bike returned to showroom successfully!", "bike", bike));
+    }
+
+
+
 }
