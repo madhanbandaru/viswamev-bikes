@@ -165,6 +165,7 @@ public class ShowroomController {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
+
     // --- SPARE PARTS SALES ---
     @GetMapping("/spare-parts")
     public List<com.viswamev.model.SparePartSale> allSpareParts() {
@@ -210,31 +211,30 @@ public class ShowroomController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
+    } // <-- recordSpareParts method closed properly here
 
+    // --- SHOWROOM MONEY DEPOSITS (ADMIN ONLY) ---
+    @GetMapping("/showroom/deposits")
+    public List<com.viswamev.model.ShowroomCreditDeposit> allDeposits() {
+        return depositRepo.findAllByOrderByDepositDateDesc();
+    }
 
-        // --- SHOWROOM MONEY DEPOSITS (ADMIN ONLY) ---
-        @GetMapping("/showroom/deposits")
-        public List<com.viswamev.model.ShowroomCreditDeposit> allDeposits() {
-            return depositRepo.findAllByOrderByDepositDateDesc();
-        }
-
-        @PostMapping("/showroom/deposits")
-        public ResponseEntity<?> addShowroomDeposit(@RequestBody Map<String, Object> payload, Authentication auth) {
-            try {
-                double amount = Double.parseDouble(String.valueOf(payload.getOrDefault("amount", "0")));
-                if (amount <= 0) {
-                    return ResponseEntity.badRequest().body(Map.of("error", "Amount must be greater than 0"));
-                }
-                com.viswamev.model.ShowroomCreditDeposit d = new com.viswamev.model.ShowroomCreditDeposit();
-                d.setAmount(amount);
-                d.setPaymentMode(String.valueOf(payload.getOrDefault("paymentMode", "BANK_TRANSFER")).trim().toUpperCase());
-                d.setNotes(String.valueOf(payload.getOrDefault("notes", "")).trim());
-                d.setAddedBy(auth != null ? auth.getName() : "admin");
-                d.setDepositDate(java.time.LocalDateTime.now());
-                return ResponseEntity.ok(depositRepo.save(d));
-            } catch (Exception e) {
-                return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+    @PostMapping("/showroom/deposits")
+    public ResponseEntity<?> addShowroomDeposit(@RequestBody Map<String, Object> payload, Authentication auth) {
+        try {
+            double amount = Double.parseDouble(String.valueOf(payload.getOrDefault("amount", "0")));
+            if (amount <= 0) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Amount must be greater than 0"));
             }
+            com.viswamev.model.ShowroomCreditDeposit d = new com.viswamev.model.ShowroomCreditDeposit();
+            d.setAmount(amount);
+            d.setPaymentMode(String.valueOf(payload.getOrDefault("paymentMode", "BANK_TRANSFER")).trim().toUpperCase());
+            d.setNotes(String.valueOf(payload.getOrDefault("notes", "")).trim());
+            d.setAddedBy(auth != null ? auth.getName() : "admin");
+            d.setDepositDate(java.time.LocalDateTime.now());
+            return ResponseEntity.ok(depositRepo.save(d));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
 }
