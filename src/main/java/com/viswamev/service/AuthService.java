@@ -142,7 +142,6 @@ public class AuthService {
         SecurityContextHolder.setContext(context);
 
         HttpSession session = request.getSession(true);
-        session.setMaxInactiveInterval(86400); // 24 hours (24 * 60 * 60 seconds)
         session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
 
         return Map.of(
