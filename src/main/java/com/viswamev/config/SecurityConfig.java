@@ -31,7 +31,7 @@ public class SecurityConfig {
                         // Allow both Admin & Employee to mark bikes as sold
                         .requestMatchers("/api/stock/*/sell", "/api/bikes/*/sell").hasAnyRole("ADMIN", "EMPLOYEE")
                         // Restrict adding, editing, or deleting stock to ADMIN only
-                        .requestMatchers("/api/users/**", "/api/export/excel", "/api/stock/*/return", "/api/stock/*/revert-sale", "/api/bikes/*/revert-sale").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/stock", "/api/stock/**", "/api/bikes", "/api/bikes/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/stock/**", "/api/bikes/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/stock/**", "/api/bikes/**").hasRole("ADMIN")
                         // All other /api/** GET requests (view stock, track IMEI, stats) accessible by both

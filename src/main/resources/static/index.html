@@ -3,296 +3,311 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Viswam EV Bikes — Showroom Portal</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Ccircle cx='18' cy='44' r='8' fill='none' stroke='white' stroke-width='4'/%3E%3Ccircle cx='46' cy='44' r='8' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M18 44 L28 28 L40 28 L46 44 M28 28 L24 20 H19 M37 22 H43' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M33 14 L27 25 H33 L29 35' fill='none' stroke='%23fde047' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <title>Viswam EV Bikes — Showroom Stock & Sales</title>
     <style>
         :root {
-            --primary: #059669;
-            --primary-dark: #047857;
             --bg: #f1f5f9;
             --card: #ffffff;
-            --text: #0f172a;
+            --primary: #059669;
+            --primary-dark: #047857;
+            --secondary: #0f172a;
+            --text: #1e293b;
             --muted: #64748b;
             --border: #e2e8f0;
             --danger: #dc2626;
             --warning: #d97706;
+            --info: #2563eb;
         }
-        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-        body { margin: 0; background: var(--bg); color: var(--text); }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); color: var(--text); min-height: 100vh; }
 
         /* Auth Screen */
         .auth-wrapper {
-            min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+            min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%); padding: 16px;
         }
         .auth-card {
-            background: var(--card); width: 100%; max-width: 400px; padding: 32px;
-            border-radius: 16px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+            background: var(--card); width: 100%; max-width: 410px; padding: 32px;
+            border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.25);
         }
+        .brand-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .brand-badge {
+            background: var(--primary); color: #fff; font-weight: 800; padding: 8px 12px;
+            border-radius: 10px; font-size: 18px; letter-spacing: 0.5px;
+        }
+        .auth-card h1 { font-size: 22px; color: var(--secondary); }
+        .auth-card p { color: var(--muted); font-size: 14px; margin-bottom: 22px; }
 
-        /* Navbar */
+        /* Forms & Inputs */
+        .form-group { margin-bottom: 14px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #334155; }
+        input, select, textarea {
+            width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+            border-radius: 8px; font-size: 14px; outline: none; background: #fff;
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(5,150,105,0.12); }
+
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 10px 16px; border: none; border-radius: 8px; font-size: 14px;
+            font-weight: 600; cursor: pointer; transition: 0.15s;
+        }
+        .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+        .btn-dark { background: var(--secondary); color: #fff; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-warning { background: var(--warning); color: #fff; }
+        .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+        .btn-outline:hover { background: #f8fafc; }
+        .btn-sm { padding: 6px 10px; font-size: 12px; }
+        .w-100 { width: 100%; }
+
+        /* Top Navbar */
         .navbar {
-            background: var(--card); border-bottom: 1px solid var(--border);
-            padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+            background: var(--secondary); color: #fff; padding: 14px 24px;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+            position: sticky; top: 0; z-index: 50;
         }
-        .nav-right { display: flex; align-items: center; gap: 12px; }
-        .role-badge {
-            background: #d1fae5; color: #065f46; padding: 4px 10px; border-radius: 999px;
-            font-size: 12px; font-weight: 700;
+        .nav-left { display: flex; align-items: center; gap: 12px; }
+        .nav-title { font-size: 18px; font-weight: 700; }
+        .role-pill {
+            font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+            background: rgba(16,185,129,0.2); color: #34d399; text-transform: uppercase;
         }
+        .nav-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
-        /* Container & Stats */
-        .container { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+        /* Container & Summary Grid */
+        .container { max-width: 1280px; margin: 0 auto; padding: 20px 16px 60px; }
         .stats-grid {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-bottom: 24px;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 14px; margin-bottom: 22px;
         }
         .stat-card {
-            background: var(--card); padding: 20px; border-radius: 14px; border: 1px solid var(--border);
-            box-shadow: 0 2px 6px rgba(0,0,0,0.03); transition: transform 0.15s ease, border-color 0.15s ease;
+            background: var(--card); padding: 16px; border-radius: 12px;
+            border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,0.03);
         }
-        .stat-card.clickable { cursor: pointer; }
-        .stat-card.clickable:hover { border-color: var(--primary); transform: translateY(-2px); }
-        .stat-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-        .stat-value { font-size: 28px; font-weight: 800; margin: 8px 0 4px; }
-        .stat-sub { font-size: 13px; color: var(--primary); font-weight: 600; }
+        .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+        .stat-value { font-size: 22px; font-weight: 800; margin-top: 6px; color: var(--secondary); }
+        .stat-sub { font-size: 12px; color: var(--primary); margin-top: 4px; font-weight: 600; }
 
         /* Tabs */
-        .tabs { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 20px; }
+        .tabs {
+            display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px;
+            margin-bottom: 18px; border-bottom: 1px solid var(--border);
+        }
         .tab-btn {
-            background: transparent; border: none; padding: 10px 16px; border-radius: 10px;
-            font-weight: 600; color: var(--muted); cursor: pointer; font-size: 14px;
+            padding: 9px 16px; border: none; background: transparent; color: var(--muted);
+            font-weight: 600; font-size: 14px; cursor: pointer; border-radius: 8px; white-space: nowrap;
         }
         .tab-btn.active { background: var(--primary); color: #fff; }
 
-        /* Cards & Forms */
+        /* Cards & Tables */
         .card {
-            background: var(--card); border-radius: 14px; border: 1px solid var(--border);
-            padding: 22px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+            background: var(--card); border-radius: 12px; border: 1px solid var(--border);
+            padding: 20px; margin-bottom: 20px;
         }
-        .card h3 { margin-top: 0; font-size: 17px; }
-        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
-        .form-group { display: flex; flex-direction: column; gap: 6px; }
-        label { font-size: 13px; font-weight: 600; color: #334155; }
-        input, select, textarea {
-            padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; width: 100%;
+        .card-header {
+            display: flex; flex-wrap: wrap; justify-content: space-between;
+            align-items: center; gap: 10px; margin-bottom: 16px;
         }
-        input:focus, select:focus { outline: none; border-color: var(--primary); }
+        .card-title { font-size: 17px; font-weight: 700; color: var(--secondary); }
+        .form-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;
+        }
 
-        /* Buttons */
-        .btn {
-            background: var(--primary); color: #fff; border: none; padding: 10px 18px;
-            border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px;
-        }
-        .btn:hover { background: var(--primary-dark); }
-        .btn-dark { background: #0f172a; }
-        .btn-dark:hover { background: #1e293b; }
-        .btn-danger { background: var(--danger); padding: 6px 10px; font-size: 12px; }
-        .btn-warning { background: var(--warning); padding: 6px 10px; font-size: 12px; }
-        .btn-outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
-
-        /* Table */
         .table-wrap { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 14px; }
-        th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); }
-        th { background: #f8fafc; font-size: 12px; text-transform: uppercase; color: var(--muted); }
-        .badge { padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+        table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { background: #f8fafc; font-weight: 700; color: #475569; white-space: nowrap; }
+        tr:hover td { background: #f8fafc; }
+
+        .badge {
+            display: inline-block; padding: 3px 9px; border-radius: 99px;
+            font-size: 11.5px; font-weight: 700;
+        }
         .badge-stock { background: #dcfce7; color: #166534; }
         .badge-sold { background: #dbeafe; color: #1e40af; }
-        .badge-ret { background: #fef3c7; color: #92400e; }
+        .badge-return { background: #fef3c7; color: #92400e; }
+        .badge-inactive { background: #fee2e2; color: #991b1b; }
+
+        /* Alerts */
+        .alert { padding: 11px 14px; border-radius: 8px; font-size: 13.5px; margin-bottom: 14px; display: none; }
+        .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .alert-success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
 
         .hidden { display: none !important; }
-        .journey-box {
-            margin-top: 16px; padding: 18px; border: 1px solid var(--border);
-            border-radius: 12px; background: #f8fafc; line-height: 1.7;
-        }
-        .fitting-row {
-            display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: center; margin-bottom: 8px;
-        }
-        .balance-banner {
+        .track-box {
             background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
-            padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between;
-            align-items: center; flex-wrap: wrap; gap: 10px; font-size: 14px;
+            padding: 16px; margin-top: 14px;
         }
     </style>
 </head>
 <body>
 
-<!-- 1. LOGIN SCREEN -->
-<div id="loginSection" class="auth-wrapper hidden">
+<!-- EMAIL + OTP LOGIN VIEW -->
+<div id="loginView" class="auth-wrapper">
     <div class="auth-card">
-        <div style="display:flex; align-items:center; gap:12px; margin-bottom:22px;">
-            <div style="width:46px; height:46px; border-radius:12px; background:linear-gradient(135deg,#059669,#0d9488); display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(5,150,105,0.3);">
-                <svg width="28" height="28" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="17" cy="45" r="9" stroke="#FFFFFF" stroke-width="4.5"/>
-                    <circle cx="47" cy="45" r="9" stroke="#FFFFFF" stroke-width="4.5"/>
-                    <path d="M17 45L28 28H40L47 45" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M28 28L23 19H17" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M38 22H45" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
-                    <path d="M34 11L27 24H34L29 36" stroke="#FDE047" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </div>
-            <div>
-                <div style="font-weight:800; font-size:1.25rem; line-height:1.1;">Viswam EV Bikes</div>
-                <div style="font-size:0.75rem; color:#059669; font-weight:700; letter-spacing:0.05em;">SHOWROOM PORTAL</div>
-            </div>
+        <div class="brand-logo">
+            <span class="brand-badge">EV</span>
+            <h1>Viswam EV Bikes</h1>
         </div>
+        <p>Sign in with your registered Showroom Email & OTP</p>
 
-        <div id="emailStep">
-            <div class="form-group" style="margin-bottom:14px;">
-                <label>Registered Email</label>
-                <input type="email" id="loginEmail" placeholder="Enter your showroom email" />
+        <div id="loginError" class="alert alert-error"></div>
+        <div id="loginSuccess" class="alert alert-success"></div>
+
+        <form id="otpRequestForm">
+            <div class="form-group">
+                <label>Registered Email Address</label>
+                <input type="email" id="loginEmail" placeholder="name@gmail.com" required />
             </div>
-            <button class="btn" style="width:100%;" onclick="sendOtp()">Send Login OTP</button>
-        </div>
+            <button type="submit" id="sendOtpBtn" class="btn btn-primary w-100">Send OTP</button>
+        </form>
 
-        <div id="otpStep" class="hidden">
-            <div class="form-group" style="margin-bottom:14px;">
+        <form id="otpVerifyForm" class="hidden" style="margin-top: 16px;">
+            <div class="form-group">
                 <label>Enter 6-Digit OTP</label>
-                <input type="text" id="loginOtp" maxlength="6" placeholder="123456" />
+                <input type="text" id="loginOtp" maxlength="6" placeholder="123456" required />
             </div>
-            <button class="btn" style="width:100%;" onclick="verifyOtp()">Verify & Login</button>
-            <button class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="resetLoginStep()">Change Email</button>
-        </div>
-        <p id="authMsg" style="color:var(--danger); font-size:13px; margin-top:12px;"></p>
+            <button type="submit" id="verifyOtpBtn" class="btn btn-dark w-100">Verify & Sign In</button>
+        </form>
     </div>
 </div>
 
-<!-- 2. MAIN APP DASHBOARD -->
-<div id="appSection" class="hidden">
+<!-- MAIN APP VIEW -->
+<div id="appView" class="hidden">
     <nav class="navbar">
-        <div style="display:inline-flex; align-items:center; gap:10px;">
-            <div style="width:40px; height:40px; border-radius:11px; background:linear-gradient(135deg,#059669,#0d9488); display:flex; align-items:center; justify-content:center;">
-                <svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="17" cy="45" r="9" stroke="#FFFFFF" stroke-width="4.5"/>
-                    <circle cx="47" cy="45" r="9" stroke="#FFFFFF" stroke-width="4.5"/>
-                    <path d="M17 45L28 28H40L47 45" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M28 28L23 19H17" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M38 22H45" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
-                    <path d="M34 11L27 24H34L29 36" stroke="#FDE047" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </div>
+        <div class="nav-left">
+            <span class="brand-badge">EV</span>
             <div>
-                <div style="font-weight:800; font-size:1.1rem; line-height:1.1;">Viswam EV Bikes</div>
-                <div style="font-size:0.7rem; color:#059669; font-weight:700;">SHOWROOM INVENTORY</div>
+                <div class="nav-title">Viswam EV Bikes</div>
+                <div style="font-size: 12px; color: #94a3b8;">
+                    Logged in as <strong id="navFullName" style="color:#fff;"></strong>
+                    (<span id="navEmail" style="color:#cbd5e1;"></span>)
+                    <span id="navRole" class="role-pill"></span>
+                </div>
             </div>
         </div>
-
         <div class="nav-right">
-            <span id="navUserName" style="font-size:14px; font-weight:600;"></span>
-            <span id="navUserRole" class="role-badge"></span>
-            <button id="exportBtn" class="btn btn-outline hidden" onclick="window.location.href='/api/export/excel'">Export Excel</button>
-            <button class="btn btn-dark" onclick="logout()">Logout</button>
+            <button id="exportExcelBtn" class="btn btn-primary btn-sm admin-only hidden" onclick="toggleExcelBox()">
+                Export Excel (.xlsx)
+            </button>
+            <button class="btn btn-outline btn-sm" onclick="refreshAll()">Refresh</button>
+            <button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
         </div>
     </nav>
 
     <div class="container">
-        <!-- Summary Cards -->
+        <div id="globalAlert" class="alert"></div>
+
+        <!-- DATE RANGE EXCEL EXPORT PANEL (ADMIN ONLY) -->
+        <div id="excelExportBox" class="card hidden" style="border: 2px solid var(--primary); background: #f0fdf4;">
+            <div class="card-header">
+                <div class="card-title">Download Showroom Excel Report (Date Range)</div>
+                <button class="btn btn-outline btn-sm" onclick="toggleExcelBox()">Close</button>
+            </div>
+            <div class="form-grid" style="align-items: flex-end;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>From Date *</label>
+                    <input type="date" id="excelFromDate" />
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label>To Date *</label>
+                    <input type="date" id="excelToDate" />
+                </div>
+                <div class="form-group" style="margin-bottom: 0; display: flex; gap: 8px;">
+                    <button type="button" class="btn btn-primary w-100" onclick="downloadExcel()">Download .xlsx</button>
+                    <button type="button" class="btn btn-dark" onclick="downloadAllTimeExcel()">All Time</button>
+                </div>
+            </div>
+            <p style="font-size: 12.5px; color: #166534; margin-top: 10px;">
+                Includes 3 sheets: <strong>1. Summary & Financials</strong>, <strong>2. Stock & Returns</strong>, and <strong>3. Sales Ledger</strong> with totals.
+            </p>
+        </div>
+
+        <!-- SUMMARY CARDS -->
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-label">In Shop Stock</div>
                 <div class="stat-value" id="statInStock">0</div>
-                <div class="stat-sub">Total Received: <span id="statTotalRec">0</span></div>
+                <div class="stat-sub">Total Received: <span id="statReceived">0</span></div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Bikes Sold</div>
                 <div class="stat-value" id="statSold">0</div>
-                <div class="stat-sub" style="color:var(--warning);">Returned: <span id="statReturned">0</span></div>
+                <div class="stat-sub" style="color: var(--warning);">Returned: <span id="statReturned">0</span></div>
             </div>
-            <!-- ADMIN ONLY FINANCIAL CARDS -->
-            <div id="adminKeptCard" class="stat-card hidden">
+            <div class="stat-card">
                 <div class="stat-label">Amount Kept By Us</div>
                 <div class="stat-value" id="statKept">₹0</div>
                 <div class="stat-sub">Cash: <span id="statCash">₹0</span> | Online: <span id="statOnline">₹0</span></div>
             </div>
-            <div id="adminReturnEmiCard" class="stat-card clickable hidden" onclick="goToAddStockFromCard()" title="Click to purchase new bike stock using Showroom Return + EMI / Cash / Bank Transfer">
-                <div class="stat-label">Showroom Return & EMI ↗</div>
-                <div class="stat-value" id="statShowroomNet">₹0</div>
-                <div class="stat-sub" style="color:#2563eb;">
-                    Return: <span id="statReturnedAmount">₹0</span> + EMI: <span id="statEmiTotal">₹0</span>
-                </div>
+            <div class="stat-card">
+                <div class="stat-label">EMI Down Payments</div>
+                <div class="stat-value" id="statEmiDown">₹0</div>
+                <div class="stat-sub" style="color: var(--info);">Remaining Showroom: <span id="statRemShowroom">₹0</span></div>
             </div>
         </div>
 
-        <!-- Navigation Tabs -->
+        <!-- NAVIGATION TABS -->
         <div class="tabs">
-            <button id="stockTabBtn" class="tab-btn active hidden" onclick="switchTab('stockTab', this)">Stock & Stock-In</button>
-            <button id="saleTabBtn" class="tab-btn hidden" onclick="switchTab('saleTab', this)">Record Sale</button>
-            <button id="fittingsTabBtn" class="tab-btn" onclick="switchTab('fittingsTab', this)">Bike Extra Fittings</button>
-            <button id="imeiTabBtn" class="tab-btn" onclick="switchTab('imeiTab', this)">Track IMEI</button>
-            <button id="staffTabBtn" class="tab-btn hidden" onclick="switchTab('staffTab', this)">Staff & Users</button>
+            <button class="tab-btn active" onclick="switchTab('stockTab', this)">Stock & Stock-In</button>
+            <button class="tab-btn" onclick="switchTab('saleTab', this)">Record Sale</button>
+            <button class="tab-btn" onclick="switchTab('trackTab', this)">Track IMEI</button>
+            <button class="tab-btn admin-only hidden" onclick="switchTab('usersTab', this)">Staff & Users</button>
         </div>
 
-        <!-- TAB 1: STOCK & STOCK-IN (ADMIN ONLY) -->
-        <div id="stockTab" class="tab-content hidden">
-            <div id="adminAddStockCard" class="card">
-                <h3>Add New Bike Stock / Showroom Purchase (Admin Only)</h3>
-
-                <div class="balance-banner">
-                    <div>
-                        <strong>Showroom Return + EMI Available:</strong>
-                        <span id="bannerShowroomBalance" style="font-weight:800; font-size:16px; margin-left:6px;">₹0</span>
-                        <span style="color:var(--muted); font-size:12px; margin-left:8px;">
-                            (Return: <span id="bannerReturnSent">₹0</span> + EMI: <span id="bannerEmiAmt">₹0</span> + Extra Cash/Bank: <span id="bannerExtraCash">₹0</span>)
-                        </span>
-                    </div>
-                    <div>
-                        <strong>Balance After Purchase:</strong>
-                        <span id="bannerAfterPurchase" style="font-weight:800; font-size:16px; margin-left:6px;">₹0</span>
-                    </div>
+        <!-- TAB 1: STOCK & STOCK-IN -->
+        <div id="stockTab" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Add New Bike (Stock-In)</div>
                 </div>
-
-                <form onsubmit="addStock(event)" class="form-grid">
+                <form id="stockInForm" class="form-grid">
                     <div class="form-group">
                         <label>IMEI / Chassis Number *</label>
-                        <input type="text" id="stImei" required placeholder="e.g. 912742982192489" />
+                        <input type="text" id="stImei" placeholder="e.g., 864290051234567" required />
                     </div>
                     <div class="form-group">
                         <label>Brand *</label>
-                        <input type="text" id="stBrand" required placeholder="e.g. Bgauss / Ola / Ather" />
+                        <input type="text" id="stBrand" placeholder="e.g., Ola, Ather, TVS, Hero" required />
                     </div>
                     <div class="form-group">
-                        <label>Model *</label>
-                        <input type="text" id="stModel" required placeholder="e.g. C12 Max 3.0" />
+                        <label>Model Name *</label>
+                        <input type="text" id="stModel" placeholder="e.g., S1 Pro, Rizta, iQube" required />
                     </div>
                     <div class="form-group">
-                        <label>Color *</label>
-                        <input type="text" id="stColor" required placeholder="e.g. Gold / Matte Black" />
+                        <label>Color</label>
+                        <input type="text" id="stColor" placeholder="e.g., Matte Black" />
                     </div>
                     <div class="form-group">
-                        <label>Bike Purchase / On-Road Price (₹) *</label>
-                        <input type="number" id="stPrice" required min="0" placeholder="125000" oninput="previewShowroomBalanceAfterPurchase()" />
+                        <label>On-Road Price (₹) *</label>
+                        <input type="number" id="stPrice" step="0.01" placeholder="125000" required />
                     </div>
-                    <div class="form-group">
-                        <label>Purchase Payment Mode *</label>
-                        <select id="stPurchaseMode">
-                            <option value="EMI_RETURN">EMI + Return Balance</option>
-                            <option value="CASH">Cash Paid to Showroom</option>
-                            <option value="BANK_TRANSFER">Bank Transfer to Showroom</option>
-                            <option value="MIXED">EMI + Return + Cash/Bank</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>Extra Cash / Bank Transfer Paid (₹)</label>
-                        <input type="number" id="stExtraCash" value="0" min="0" placeholder="0" oninput="previewShowroomBalanceAfterPurchase()" />
-                    </div>
-                    <div class="form-group" style="justify-content:flex-end;">
-                        <button type="submit" class="btn">Add to Showroom Stock</button>
+                    <div class="form-group" style="display:flex; align-items:flex-end;">
+                        <button type="submit" class="btn btn-primary w-100">+ Add to Stock</button>
                     </div>
                 </form>
             </div>
 
             <div class="card">
-                <h3>Showroom Stock Inventory</h3>
+                <div class="card-header">
+                    <div class="card-title">All Bikes Inventory</div>
+                    <input type="text" id="stockSearch" placeholder="Search IMEI, Brand, Model, Status..." style="max-width: 280px;" onkeyup="renderStockTable()" />
+                </div>
                 <div class="table-wrap">
                     <table>
                         <thead>
                         <tr>
-                            <th>IMEI</th>
-                            <th>Bike Details</th>
-                            <th>Price</th>
-                            <th>Extra Cash/Bank</th>
+                            <th>IMEI Number</th>
+                            <th>Bike</th>
+                            <th>Color</th>
+                            <th>On-Road Price</th>
                             <th>Status</th>
+                            <th>Added By</th>
                             <th>Stock-In Date</th>
-                            <th>Actions</th>
+                            <th class="admin-only hidden">Action</th>
                         </tr>
                         </thead>
                         <tbody id="stockTableBody"></tbody>
@@ -301,172 +316,154 @@
             </div>
         </div>
 
-        <!-- TAB 2: RECORD SALE (ADMIN ONLY) -->
+        <!-- TAB 2: RECORD SALE -->
         <div id="saleTab" class="tab-content hidden">
             <div class="card">
-                <h3>Record Customer Bike Sale (Admin Only)</h3>
-                <form onsubmit="recordSale(event)" class="form-grid">
-                    <div class="form-group">
-                        <label>Select Available Bike *</label>
-                        <select id="saleBikeSelect" required onchange="onSaleBikeChange()">
-                            <option value="">-- Choose In-Stock Bike --</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>Customer Full Name *</label>
-                        <input type="text" id="custName" required />
-                    </div>
-                    <div class="form-group">
-                        <label>Customer Phone *</label>
-                        <input type="text" id="custPhone" required />
-                    </div>
-                    <div class="form-group">
-                        <label>Customer Address *</label>
-                        <input type="text" id="custAddress" required />
-                    </div>
-                    <div class="form-group">
-                        <label>Payment Mode *</label>
-                        <select id="paymentMode" required>
-                            <option value="CASH">Cash</option>
-                            <option value="ONLINE">Online / UPI</option>
-                            <option value="CASH_ONLINE">Cash + Online</option>
-                            <option value="EMI">EMI / Finance</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>Amount Kept By Us (₹) *</label>
-                        <input type="number" id="amountKeptByUs" required min="0" value="0" oninput="updateRemainingCalc()" />
-                    </div>
-                    <div class="form-group">
-                        <label>Cash Paid (₹)</label>
-                        <input type="number" id="cashAmount" value="0" min="0" />
-                    </div>
-                    <div class="form-group">
-                        <label>Online Paid (₹)</label>
-                        <input type="number" id="onlineAmount" value="0" min="0" />
-                    </div>
-                    <div class="form-group">
-                        <label>Remaining Showroom Payable (₹)</label>
-                        <input type="number" id="remainingShowroomAmount" readonly style="background:#f8fafc; font-weight:700;" />
-                    </div>
-                    <div class="form-group">
-                        <label>EMI / Finance Notes</label>
-                        <input type="text" id="emiDetails" placeholder="Down payment / Financer name" />
-                    </div>
-                    <div class="form-group" style="justify-content:flex-end;">
-                        <button type="submit" class="btn">Confirm & Record Sale</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- TAB 3: BIKE EXTRA FITTINGS -->
-        <div id="fittingsTab" class="tab-content hidden">
-            <div class="card">
-                <h3>Add Bike Extra Fittings / Accessories</h3>
-                <form onsubmit="saveExtraFittings(event)">
-                    <div class="form-grid" style="margin-bottom:16px;">
+                <div class="card-header">
+                    <div class="card-title">Sell a Bike from In-Stock</div>
+                </div>
+                <form id="saleForm">
+                    <div class="form-grid">
                         <div class="form-group">
-                            <label>Bike IMEI Number *</label>
-                            <input type="text" id="fitImei" required placeholder="Enter Bike IMEI" />
+                            <label>Select Available Bike (IMEI) *</label>
+                            <select id="saleImeiSelect" required onchange="onSaleBikeChange()">
+                                <option value="">-- Select In-Stock Bike --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Total On-Road Price (₹)</label>
+                            <input type="text" id="saleTotalDisplay" readonly style="background:#f8fafc; font-weight:700;" value="₹0" />
                         </div>
                         <div class="form-group">
                             <label>Customer Name *</label>
-                            <input type="text" id="fitCustName" required placeholder="Customer full name" />
+                            <input type="text" id="saleCustName" placeholder="Full Name" required />
                         </div>
                         <div class="form-group">
                             <label>Customer Phone *</label>
-                            <input type="text" id="fitCustPhone" required placeholder="Customer phone number" />
+                            <input type="text" id="saleCustPhone" placeholder="10-digit Mobile" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Customer Address</label>
+                            <input type="text" id="saleCustAddr" placeholder="Village / Town / City" />
+                        </div>
+                        <div class="form-group">
+                            <label>Payment Mode *</label>
+                            <select id="salePayMode" onchange="togglePaymentFields()" required>
+                                <option value="ONLINE">ONLINE (Full Kept By Us)</option>
+                                <option value="CASH">CASH (Full Kept By Us)</option>
+                                <option value="CASH_ONLINE">CASH + ONLINE Split</option>
+                                <option value="EMI">EMI (Down Payment Kept By Us)</option>
+                            </select>
                         </div>
                     </div>
 
-                    <div style="margin-bottom:12px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                            <label>Products / Fittings & Individual Prices *</label>
-                            <button type="button" class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="addFittingRow()">+ Add Product</button>
+                    <!-- Split Cash + Online -->
+                    <div id="splitPayFields" class="form-grid hidden" style="margin-top: 10px;">
+                        <div class="form-group">
+                            <label>Cash Paid (₹) *</label>
+                            <input type="number" id="saleCashAmt" step="0.01" placeholder="0" />
                         </div>
-                        <div id="fittingItemsContainer">
-                            <div class="fitting-row">
-                                <input type="text" class="fit-product-name" placeholder="Product Name (e.g. Crash Guard / Mat / Helmet)" required />
-                                <input type="number" class="fit-product-price" placeholder="Price (₹)" min="0" required oninput="calculateFittingsTotal()" />
-                                <button type="button" class="btn btn-danger" onclick="removeFittingRow(this)">X</button>
-                            </div>
+                        <div class="form-group">
+                            <label>Online Paid (₹) *</label>
+                            <input type="number" id="saleOnlineAmt" step="0.01" placeholder="0" />
                         </div>
                     </div>
 
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-top:12px; border-top:1px solid var(--border);">
-                        <div style="font-size:16px; font-weight:800;">
-                            Total Fittings Amount: <span id="fitTotalDisplay" style="color:var(--primary);">₹0</span>
+                    <!-- EMI Fields -->
+                    <div id="emiPayFields" class="form-grid hidden" style="margin-top: 10px;">
+                        <div class="form-group">
+                            <label>Down Payment Kept By Us (₹) *</label>
+                            <input type="number" id="saleDownPayment" step="0.01" placeholder="e.g., 25000" />
                         </div>
-                        <button type="submit" class="btn">Save Extra Fittings</button>
+                        <div class="form-group">
+                            <label>EMI Finance / Turns Notes</label>
+                            <input type="text" id="saleEmiDetails" placeholder="e.g., Bajaj Finance - 24 Months" />
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 16px;">
+                        <button type="submit" class="btn btn-primary">Confirm & Record Sale</button>
                     </div>
                 </form>
             </div>
 
             <div class="card">
-                <h3>Extra Fittings Records</h3>
+                <div class="card-header">
+                    <div class="card-title">Recent Sales Ledger</div>
+                </div>
                 <div class="table-wrap">
                     <table>
                         <thead>
                         <tr>
-                            <th>IMEI</th>
-                            <th>Customer Details</th>
-                            <th>Products & Each Price</th>
-                            <th>Total Price</th>
                             <th>Date</th>
+                            <th>IMEI</th>
+                            <th>Bike</th>
+                            <th>Customer</th>
+                            <th>Mode</th>
+                            <th>Total</th>
+                            <th>Kept By Us</th>
+                            <th>To Showroom</th>
+                            <th>Sold By</th>
                         </tr>
                         </thead>
-                        <tbody id="fittingsTableBody"></tbody>
+                        <tbody id="salesTableBody"></tbody>
                     </table>
                 </div>
             </div>
         </div>
 
-        <!-- TAB 4: TRACK IMEI -->
-        <div id="imeiTab" class="tab-content hidden">
+        <!-- TAB 3: TRACK IMEI -->
+        <div id="trackTab" class="tab-content hidden">
             <div class="card">
-                <h3>Track Complete Bike Journey by IMEI</h3>
-                <div style="display:flex; gap:10px; max-width:480px;">
-                    <input type="text" id="searchImeiInput" placeholder="Enter IMEI number..." />
-                    <button class="btn btn-dark" onclick="trackImei()">Search</button>
+                <div class="card-header">
+                    <div class="card-title">Track Complete Bike Journey by IMEI</div>
                 </div>
-                <div id="imeiResultBox" class="journey-box hidden"></div>
+                <div style="display:flex; gap:10px; max-width:500px;">
+                    <input type="text" id="trackImeiInput" placeholder="Enter exact IMEI number..." />
+                    <button class="btn btn-dark" onclick="trackBike()">Search</button>
+                </div>
+                <div id="trackResult" class="track-box hidden"></div>
             </div>
         </div>
 
-        <!-- TAB 5: STAFF & USERS (ADMIN ONLY) -->
-        <div id="staffTab" class="tab-content hidden">
+        <!-- TAB 4: USERS (ADMIN ONLY) -->
+        <div id="usersTab" class="tab-content hidden">
             <div class="card">
-                <h3>Add Showroom Staff / Admin</h3>
-                <form onsubmit="createUser(event)" class="form-grid">
+                <div class="card-header">
+                    <div class="card-title">Add Authorized Staff / Admin Email</div>
+                </div>
+                <form id="createUserForm" class="form-grid">
                     <div class="form-group">
                         <label>Full Name *</label>
-                        <input type="text" id="newUserName" required />
+                        <input type="text" id="newFullName" placeholder="e.g., Ravi Kumar" required />
                     </div>
                     <div class="form-group">
-                        <label>Gmail Address *</label>
-                        <input type="email" id="newUserEmail" required />
+                        <label>Email Address *</label>
+                        <input type="email" id="newEmail" placeholder="e.g., ravi@gmail.com" required />
                     </div>
                     <div class="form-group">
                         <label>Role *</label>
-                        <select id="newUserRole">
-                            <option value="EMPLOYEE">EMPLOYEE (Extra Fittings & Track IMEI)</option>
-                            <option value="ADMIN">ADMIN (Full Access)</option>
+                        <select id="newRole">
+                            <option value="EMPLOYEE">EMPLOYEE (Stock-In & Sales)</option>
+                            <option value="ADMIN">ADMIN (Full Access + Excel + Returns)</option>
                         </select>
                     </div>
-                    <div class="form-group" style="justify-content:flex-end;">
-                        <button type="submit" class="btn">Add User</button>
+                    <div class="form-group" style="display:flex; align-items:flex-end;">
+                        <button type="submit" class="btn btn-primary w-100">Add Email to DB</button>
                     </div>
                 </form>
             </div>
 
             <div class="card">
-                <h3>Registered Showroom Accounts</h3>
+                <div class="card-header">
+                    <div class="card-title">Authorized Showroom Emails</div>
+                </div>
                 <div class="table-wrap">
                     <table>
                         <thead>
                         <tr>
-                            <th>Name</th>
+                            <th>ID</th>
+                            <th>Full Name</th>
                             <th>Email</th>
                             <th>Role</th>
                             <th>Status</th>
@@ -483,516 +480,416 @@
 
 <script>
     let currentUser = null;
-    let allStock = [];
-    let currentShowroomAvailable = 0;
+    let allStocks = [];
+    let allSales = [];
 
-    function formatRupees(val) {
-        const num = Number(val || 0);
-        return (num < 0 ? '-₹' : '₹') + Math.abs(num).toLocaleString('en-IN');
+    const fmtINR = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    const fmtDate = (d) => d ? new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
+
+    function showAlert(msg, isError = false) {
+        const el = document.getElementById('globalAlert');
+        el.textContent = msg;
+        el.className = 'alert ' + (isError ? 'alert-error' : 'alert-success');
+        el.style.display = 'block';
+        setTimeout(() => { el.style.display = 'none'; }, 4500);
     }
 
-    // 1. PERSIST SESSION ACROSS REFRESH
-    async function checkAuthOnLoad() {
+    async function checkAuth() {
         try {
-            const res = await fetch('/api/auth/me', { credentials: 'include' });
-            if (res.ok) {
-                const data = await res.json();
-                if (data && data.authenticated) {
-                    currentUser = data;
-                    initDashboard();
-                    return;
-                }
-            }
-        } catch (e) {
-            console.error('Session check error:', e);
+            const res = await fetch('/api/auth/me');
+            if (!res.ok) throw new Error();
+            currentUser = await res.json();
+            initApp();
+        } catch {
+            document.getElementById('loginView').classList.remove('hidden');
+            document.getElementById('appView').classList.add('hidden');
         }
-        document.getElementById('loginSection').classList.remove('hidden');
-        document.getElementById('appSection').classList.add('hidden');
     }
 
-    async function sendOtp() {
+    document.getElementById('otpRequestForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('loginError');
+        const okBox = document.getElementById('loginSuccess');
+        errBox.style.display = 'none';
+        okBox.style.display = 'none';
+
+        const btn = document.getElementById('sendOtpBtn');
+        btn.disabled = true;
+        btn.textContent = 'Sending OTP...';
+
         const email = document.getElementById('loginEmail').value.trim();
-        const msg = document.getElementById('authMsg');
-        msg.textContent = 'Sending OTP...';
         try {
             const res = await fetch('/api/auth/send-otp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
                 body: JSON.stringify({ email })
             });
             const data = await res.json();
-            if (!res.ok) { msg.textContent = data.error || 'Failed to send OTP'; return; }
-            msg.textContent = '';
-            document.getElementById('emailStep').classList.add('hidden');
-            document.getElementById('otpStep').classList.remove('hidden');
-        } catch (e) {
-            msg.textContent = 'Network error sending OTP';
+            if (res.ok) {
+                okBox.textContent = data.message || 'OTP sent! Check your email.';
+                okBox.style.display = 'block';
+                document.getElementById('otpVerifyForm').classList.remove('hidden');
+                document.getElementById('loginOtp').focus();
+            } else {
+                errBox.textContent = data.error || 'Failed to send OTP';
+                errBox.style.display = 'block';
+            }
+        } catch {
+            errBox.textContent = 'Server error. Please try again.';
+            errBox.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Send OTP';
         }
-    }
+    });
 
-    async function verifyOtp() {
+    document.getElementById('otpVerifyForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('loginError');
+        errBox.style.display = 'none';
+
+        const btn = document.getElementById('verifyOtpBtn');
+        btn.disabled = true;
+        btn.textContent = 'Verifying...';
+
         const email = document.getElementById('loginEmail').value.trim();
         const otp = document.getElementById('loginOtp').value.trim();
-        const msg = document.getElementById('authMsg');
+
         try {
             const res = await fetch('/api/auth/verify-otp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
                 body: JSON.stringify({ email, otp })
             });
             const data = await res.json();
-            if (!res.ok) { msg.textContent = data.error || 'Invalid OTP'; return; }
-            currentUser = data;
-            initDashboard();
-        } catch (e) {
-            msg.textContent = 'Login failed';
+            if (res.ok) {
+                currentUser = data;
+                initApp();
+            } else {
+                errBox.textContent = data.error || 'Invalid OTP';
+                errBox.style.display = 'block';
+            }
+        } catch {
+            errBox.textContent = 'Server error. Please try again.';
+            errBox.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Verify & Sign In';
         }
-    }
-
-    function resetLoginStep() {
-        document.getElementById('otpStep').classList.add('hidden');
-        document.getElementById('emailStep').classList.remove('hidden');
-        document.getElementById('authMsg').textContent = '';
-    }
+    });
 
     async function logout() {
-        await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+        await fetch('/api/auth/logout', { method: 'POST' });
         location.reload();
     }
 
-    // 2. INITIALIZE DASHBOARD & ROLE PERMISSIONS (BIKE SOLD & STOCK ADMIN ONLY)
-    function initDashboard() {
-        document.getElementById('loginSection').classList.add('hidden');
-        document.getElementById('appSection').classList.remove('hidden');
-        document.getElementById('navUserName').textContent = currentUser.fullName;
-        document.getElementById('navUserRole').textContent = currentUser.role;
+    function initApp() {
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('appView').classList.remove('hidden');
+        document.getElementById('navFullName').textContent = currentUser.fullName;
+        document.getElementById('navEmail').textContent = currentUser.email;
+        document.getElementById('navRole').textContent = currentUser.role;
 
         const isAdmin = currentUser.role === 'ADMIN';
+        document.querySelectorAll('.admin-only').forEach(el => {
+            el.classList.toggle('hidden', !isAdmin);
+        });
 
-        document.getElementById('stockTabBtn').classList.toggle('hidden', !isAdmin);
-        document.getElementById('saleTabBtn').classList.toggle('hidden', !isAdmin);
-        document.getElementById('staffTabBtn').classList.toggle('hidden', !isAdmin);
-        document.getElementById('exportBtn').classList.toggle('hidden', !isAdmin);
-        document.getElementById('adminKeptCard').classList.toggle('hidden', !isAdmin);
-        document.getElementById('adminReturnEmiCard').classList.toggle('hidden', !isAdmin);
-
-        if (isAdmin) {
-            switchTab('stockTab', document.getElementById('stockTabBtn'));
-        } else {
-            switchTab('fittingsTab', document.getElementById('fittingsTabBtn'));
-        }
-
-        loadDashboardData();
-        loadExtraFittings();
-        if (isAdmin) loadUsers();
+        refreshAll();
     }
 
     function switchTab(tabId, btn) {
-        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         document.getElementById(tabId).classList.remove('hidden');
-        if (btn) btn.classList.add('active');
+        btn.classList.add('active');
     }
 
-    function goToAddStockFromCard() {
-        switchTab('stockTab', document.getElementById('stockTabBtn'));
-        const card = document.getElementById('adminAddStockCard');
-        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        document.getElementById('stImei').focus();
+    async function refreshAll() {
+        await Promise.all([loadSummary(), loadStocks(), loadSales()]);
+        if (currentUser && currentUser.role === 'ADMIN') await loadUsers();
     }
 
-    function previewShowroomBalanceAfterPurchase() {
-        const bikePrice = Number(document.getElementById('stPrice').value || 0);
-        const extraCash = Number(document.getElementById('stExtraCash').value || 0);
-        const remaining = currentShowroomAvailable + extraCash - bikePrice;
-        const el = document.getElementById('bannerAfterPurchase');
-        el.textContent = formatRupees(remaining);
-        el.style.color = remaining < 0 ? 'var(--danger)' : 'var(--primary)';
+    async function loadSummary() {
+        const res = await fetch('/api/summary');
+        if (!res.ok) return;
+        const s = await res.json();
+        document.getElementById('statInStock').textContent = s.inStockCount;
+        document.getElementById('statReceived').textContent = s.totalBikesReceived;
+        document.getElementById('statSold').textContent = s.soldCount;
+        document.getElementById('statReturned').textContent = s.returnedCount;
+        document.getElementById('statKept').textContent = fmtINR(s.totalKeptByUs);
+        document.getElementById('statCash').textContent = fmtINR(s.totalCash);
+        document.getElementById('statOnline').textContent = fmtINR(s.totalOnline);
+        document.getElementById('statEmiDown').textContent = fmtINR(s.totalEmiDownPayment);
+        document.getElementById('statRemShowroom').textContent = fmtINR(s.totalRemainingToShowroom);
     }
 
-    // 3. LOAD STOCK & STATS (SHOWROOM EMI + RETURN SUM - PURCHASED BIKES + EXTRA CASH)
-    async function loadDashboardData() {
-        try {
-            const [stockRes, statsRes] = await Promise.all([
-                fetch('/api/stock', { credentials: 'include' }),
-                fetch('/api/stats', { credentials: 'include' })
-            ]);
-
-            if (stockRes.ok) {
-                allStock = await stockRes.json();
-                renderStockTable();
-                populateSaleDropdown();
-            }
-
-            const returnedBikes = allStock.filter(b => b.status === 'RETURNED' || b.status === 'RETURNED_TO_SHOWROOM');
-            const returnedAmountTotal = returnedBikes.reduce((sum, b) => sum + Number(b.onRoadPrice || 0), 0);
-            const totalPurchasedCost = allStock.reduce((sum, b) => sum + Number(b.onRoadPrice || 0), 0);
-            const totalExtraCashPaid = allStock.reduce((sum, b) => sum + Number(b.extraCashPaid || 0), 0);
-
-            if (statsRes.ok) {
-                const s = await statsRes.json();
-                document.getElementById('statInStock').textContent = s.inStock ?? 0;
-                document.getElementById('statTotalRec').textContent = s.totalReceived ?? 0;
-                document.getElementById('statSold').textContent = s.sold ?? 0;
-                document.getElementById('statReturned').textContent = s.returned ?? returnedBikes.length;
-
-                document.getElementById('statKept').textContent = formatRupees(s.amountKeptByUs || 0);
-                document.getElementById('statCash').textContent = formatRupees(s.cashTotal || 0);
-                document.getElementById('statOnline').textContent = formatRupees(s.onlineTotal || 0);
-
-                const finalReturnedAmt = s.returnedAmount != null ? Number(s.returnedAmount) : returnedAmountTotal;
-                const finalEmiAmt = Number(s.emiTotal ?? s.emiDownPayments ?? 0);
-
-                // Net Showroom Balance = (Return + EMI + Extra Cash/Bank Paid) - All Purchased Bikes
-                currentShowroomAvailable = (finalReturnedAmt + finalEmiAmt + totalExtraCashPaid) - totalPurchasedCost;
-
-                const netEl = document.getElementById('statShowroomNet');
-                netEl.textContent = formatRupees(currentShowroomAvailable);
-                netEl.style.color = currentShowroomAvailable < 0 ? 'var(--danger)' : 'var(--text)';
-
-                document.getElementById('statReturnedAmount').textContent = formatRupees(finalReturnedAmt);
-                document.getElementById('statEmiTotal').textContent = formatRupees(finalEmiAmt);
-
-                const bannerBal = document.getElementById('bannerShowroomBalance');
-                bannerBal.textContent = formatRupees(currentShowroomAvailable);
-                bannerBal.style.color = currentShowroomAvailable < 0 ? 'var(--danger)' : 'var(--primary)';
-                document.getElementById('bannerReturnSent').textContent = formatRupees(finalReturnedAmt);
-                document.getElementById('bannerEmiAmt').textContent = formatRupees(finalEmiAmt);
-                document.getElementById('bannerExtraCash').textContent = formatRupees(totalExtraCashPaid);
-                previewShowroomBalanceAfterPurchase();
-            }
-        } catch (e) {
-            console.error('Error loading dashboard:', e);
-        }
+    async function loadStocks() {
+        const res = await fetch('/api/stock');
+        if (!res.ok) return;
+        allStocks = await res.json();
+        renderStockTable();
+        populateSaleDropdown();
     }
 
     function renderStockTable() {
-        const tbody = document.getElementById('stockTableBody');
+        const q = document.getElementById('stockSearch').value.toLowerCase();
         const isAdmin = currentUser && currentUser.role === 'ADMIN';
-        tbody.innerHTML = allStock.map(b => {
-            let badgeClass = b.status === 'IN_STOCK' ? 'badge-stock' : (b.status === 'SOLD' ? 'badge-sold' : 'badge-ret');
-            let actions = '-';
-            if (isAdmin && b.status === 'IN_STOCK') {
-                actions = `<button class="btn btn-warning" onclick="returnStock('${b.imeiNumber}')">Return</button>`;
-            } else if (isAdmin && b.status === 'SOLD') {
-                actions = `<button class="btn btn-danger" onclick="revertSale('${b.imeiNumber}')">Revert Sale</button>`;
-            }
-            const brand = b.brandName || b.brand || '';
-            const model = b.modelName || b.model || '';
-            return `
-          <tr>
-            <td><strong>${b.imeiNumber}</strong></td>
-            <td>${brand} ${model} (${b.color})</td>
-            <td>₹${Number(b.onRoadPrice).toLocaleString('en-IN')}</td>
-            <td>₹${Number(b.extraCashPaid || 0).toLocaleString('en-IN')}</td>
-            <td><span class="badge ${badgeClass}">${b.status}</span></td>
-            <td>${formatDate(b.stockInDate)}</td>
-            <td>${actions}</td>
-          </tr>
-        `;
+        const filtered = allStocks.filter(b =>
+            (b.imeiNumber || '').toLowerCase().includes(q) ||
+            (b.brand || '').toLowerCase().includes(q) ||
+            (b.modelName || '').toLowerCase().includes(q) ||
+            (b.status || '').toLowerCase().includes(q)
+        );
+
+        const tbody = document.getElementById('stockTableBody');
+        tbody.innerHTML = filtered.map(b => {
+            let badgeClass = 'badge-stock';
+            if (b.status === 'SOLD') badgeClass = 'badge-sold';
+            if (b.status === 'RETURNED_TO_SHOWROOM') badgeClass = 'badge-return';
+
+            const actionCol = isAdmin
+                ? `<td>${b.status === 'IN_STOCK'
+                    ? `<button class="btn btn-warning btn-sm" onclick="returnBike('${b.imeiNumber}')">Return to Showroom</button>`
+                    : '-'}</td>`
+                : '';
+
+            return `<tr>
+                <td><strong>${b.imeiNumber}</strong></td>
+                <td>${b.brand} ${b.modelName}</td>
+                <td>${b.color || '-'}</td>
+                <td><strong>${fmtINR(b.onRoadPrice)}</strong></td>
+                <td><span class="badge ${badgeClass}">${b.status}</span></td>
+                <td>${b.addedBy || '-'}</td>
+                <td>${fmtDate(b.stockInDate)}</td>
+                ${actionCol}
+            </tr>`;
         }).join('');
     }
 
-    function populateSaleDropdown() {
-        const select = document.getElementById('saleBikeSelect');
-        const available = allStock.filter(b => b.status === 'IN_STOCK');
-        select.innerHTML = '<option value="">-- Choose In-Stock Bike --</option>' +
-            available.map(b => {
-                const brand = b.brandName || b.brand || '';
-                const model = b.modelName || b.model || '';
-                return `<option value="${b.id}" data-price="${b.onRoadPrice}" data-imei="${b.imeiNumber}">${brand} ${model} (${b.color}) — IMEI: ${b.imeiNumber} — ₹${Number(b.onRoadPrice).toLocaleString('en-IN')}</option>`;
-            }).join('');
-    }
-
-    // 4. ADMIN ADD STOCK (PURCHASE USING EMI + RETURN / CASH / BANK TRANSFER)
-    async function addStock(e) {
+    document.getElementById('stockInForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const brandVal = document.getElementById('stBrand').value.trim();
-        const modelVal = document.getElementById('stModel').value.trim();
         const payload = {
-            imeiNumber: document.getElementById('stImei').value.trim(),
-            brandName: brandVal,
-            modelName: modelVal,
-            brand: brandVal,
-            model: modelVal,
-            color: document.getElementById('stColor').value.trim(),
-            onRoadPrice: Number(document.getElementById('stPrice').value || 0),
-            purchaseMode: document.getElementById('stPurchaseMode').value,
-            extraCashPaid: Number(document.getElementById('stExtraCash').value || 0)
+            imeiNumber: document.getElementById('stImei').value,
+            brand: document.getElementById('stBrand').value,
+            modelName: document.getElementById('stModel').value,
+            color: document.getElementById('stColor').value,
+            onRoadPrice: parseFloat(document.getElementById('stPrice').value)
         };
         const res = await fetch('/api/stock', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
             body: JSON.stringify(payload)
         });
         const data = await res.json();
-        if (!res.ok) { alert(data.error || 'Failed to add stock'); return; }
-        e.target.reset();
-        document.getElementById('stExtraCash').value = 0;
-        loadDashboardData();
-    }
-
-    // 5. RECORD SALE (ADMIN ONLY — NO MINIMUM KEPT % RESTRICTION)
-    function onSaleBikeChange() {
-        updateRemainingCalc();
-    }
-
-    function updateRemainingCalc() {
-        const sel = document.getElementById('saleBikeSelect');
-        const price = Number(sel.options[sel.selectedIndex]?.dataset?.price || 0);
-        const kept = Number(document.getElementById('amountKeptByUs').value || 0);
-        document.getElementById('remainingShowroomAmount').value = Math.max(0, price - kept);
-    }
-
-    async function recordSale(e) {
-        e.preventDefault();
-        const sel = document.getElementById('saleBikeSelect');
-        const opt = sel.options[sel.selectedIndex];
-        const bikeId = sel.value;
-        const price = Number(opt?.dataset?.price || 0);
-        const imei = opt?.dataset?.imei || '';
-        const kept = Number(document.getElementById('amountKeptByUs').value || 0);
-
-        const payload = {
-            imeiNumber: imei,
-            customerName: document.getElementById('custName').value.trim(),
-            customerPhone: document.getElementById('custPhone').value.trim(),
-            customerAddress: document.getElementById('custAddress').value.trim(),
-            paymentMode: document.getElementById('paymentMode').value,
-            totalAmount: price,
-            cashAmount: Number(document.getElementById('cashAmount').value || 0),
-            onlineAmount: Number(document.getElementById('onlineAmount').value || 0),
-            amountKeptByUs: kept,
-            remainingShowroomAmount: Math.max(0, price - kept),
-            emiDetails: document.getElementById('emiDetails').value.trim()
-        };
-
-        const res = await fetch(`/api/stock/${bikeId}/sell`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (!res.ok) { alert(data.error || 'Failed to record sale'); return; }
-        alert('Sale recorded successfully!');
-        e.target.reset();
-        loadDashboardData();
-    }
-
-    // 6. BIKE EXTRA FITTINGS
-    function addFittingRow() {
-        const container = document.getElementById('fittingItemsContainer');
-        const row = document.createElement('div');
-        row.className = 'fitting-row';
-        row.innerHTML = `
-            <input type="text" class="fit-product-name" placeholder="Product Name (e.g. Side Stand / Mat / Guard)" required />
-            <input type="number" class="fit-product-price" placeholder="Price (₹)" min="0" required oninput="calculateFittingsTotal()" />
-            <button type="button" class="btn btn-danger" onclick="removeFittingRow(this)">X</button>
-        `;
-        container.appendChild(row);
-    }
-
-    function removeFittingRow(btn) {
-        const container = document.getElementById('fittingItemsContainer');
-        if (container.children.length > 1) {
-            btn.parentElement.remove();
-            calculateFittingsTotal();
+        if (res.ok) {
+            showAlert('Bike added to stock: ' + data.imeiNumber);
+            e.target.reset();
+            refreshAll();
+        } else {
+            showAlert(data.error || 'Failed to add stock', true);
         }
-    }
+    });
 
-    function calculateFittingsTotal() {
-        let total = 0;
-        document.querySelectorAll('.fit-product-price').forEach(inp => {
-            total += Number(inp.value || 0);
-        });
-        document.getElementById('fitTotalDisplay').textContent = '₹' + total.toLocaleString('en-IN');
-        return total;
-    }
+    async function returnBike(imei) {
+        const reason = prompt('Enter reason for returning IMEI ' + imei + ' back to main showroom:', 'Stock transfer back to showroom');
+        if (reason === null) return;
 
-    async function saveExtraFittings(e) {
-        e.preventDefault();
-        const items = [];
-        document.querySelectorAll('#fittingItemsContainer .fitting-row').forEach(row => {
-            const name = row.querySelector('.fit-product-name').value.trim();
-            const price = Number(row.querySelector('.fit-product-price').value || 0);
-            if (name) items.push({ productName: name, price });
-        });
-
-        const payload = {
-            imeiNumber: document.getElementById('fitImei').value.trim(),
-            customerName: document.getElementById('fitCustName').value.trim(),
-            customerPhone: document.getElementById('fitCustPhone').value.trim(),
-            items,
-            totalAmount: calculateFittingsTotal()
-        };
-
-        const res = await fetch('/api/fittings', {
+        const res = await fetch('/api/stock/' + encodeURIComponent(imei) + '/return', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (!res.ok) { alert(data.error || 'Failed to save extra fittings'); return; }
-        alert('Extra fittings saved!');
-        e.target.reset();
-        document.getElementById('fittingItemsContainer').innerHTML = `
-            <div class="fitting-row">
-                <input type="text" class="fit-product-name" placeholder="Product Name (e.g. Crash Guard / Mat / Helmet)" required />
-                <input type="number" class="fit-product-price" placeholder="Price (₹)" min="0" required oninput="calculateFittingsTotal()" />
-                <button type="button" class="btn btn-danger" onclick="removeFittingRow(this)">X</button>
-            </div>
-        `;
-        calculateFittingsTotal();
-        loadExtraFittings();
-    }
-
-    async function loadExtraFittings() {
-        try {
-            const res = await fetch('/api/fittings', { credentials: 'include' });
-            if (!res.ok) return;
-            const list = await res.json();
-            document.getElementById('fittingsTableBody').innerHTML = list.map(f => {
-                const itemsText = Array.isArray(f.items)
-                    ? f.items.map(i => `${i.productName}: ₹${Number(i.price).toLocaleString('en-IN')}`).join(', ')
-                    : (f.itemsSummary || '-');
-                return `
-                    <tr>
-                        <td><strong>${f.imeiNumber}</strong></td>
-                        <td>${f.customerName} (${f.customerPhone})</td>
-                        <td>${itemsText}</td>
-                        <td><strong>₹${Number(f.totalAmount || 0).toLocaleString('en-IN')}</strong></td>
-                        <td>${formatDate(f.createdDate)}</td>
-                    </tr>
-                `;
-            }).join('');
-        } catch (e) {
-            console.error('Fittings load error:', e);
-        }
-    }
-
-    // 7. ADMIN REVERT SALE & RETURN STOCK
-    async function revertSale(imei) {
-        if (!confirm('Revert this sale and move the bike back to IN_STOCK?')) return;
-        const res = await fetch(`/api/stock/${encodeURIComponent(imei)}/revert-sale`, { method: 'POST', credentials: 'include' });
-        const data = await res.json();
-        if (!res.ok) { alert(data.error || 'Revert failed'); return; }
-        alert(data.message || 'Sale reverted!');
-        loadDashboardData();
-    }
-
-    async function returnStock(imei) {
-        const reason = prompt('Enter return reason:', 'Stock transfer back to showroom');
-        if (!reason) return;
-        const res = await fetch(`/api/stock/${encodeURIComponent(imei)}/return`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
             body: JSON.stringify({ reason })
         });
         const data = await res.json();
-        if (!res.ok) { alert(data.error || 'Return failed'); return; }
-        loadDashboardData();
+        if (res.ok) {
+            showAlert('Bike marked as RETURNED_TO_SHOWROOM');
+            refreshAll();
+        } else {
+            showAlert(data.error || 'Action failed', true);
+        }
     }
 
-    // 8. IMEI TRACKING (INCLUDING EXTRA FITTINGS)
-    async function trackImei() {
-        const imei = document.getElementById('searchImeiInput').value.trim();
-        const box = document.getElementById('imeiResultBox');
-        if (!imei) return;
-        const res = await fetch(`/api/track/${encodeURIComponent(imei)}`, { credentials: 'include' });
+    function populateSaleDropdown() {
+        const sel = document.getElementById('saleImeiSelect');
+        const inStock = allStocks.filter(b => b.status === 'IN_STOCK');
+        sel.innerHTML = '<option value="">-- Select In-Stock Bike (' + inStock.length + ' available) --</option>' +
+            inStock.map(b => `<option value="${b.imeiNumber}" data-price="${b.onRoadPrice}">
+                ${b.imeiNumber} — ${b.brand} ${b.modelName} (${b.color || 'Std'}) — ${fmtINR(b.onRoadPrice)}
+            </option>`).join('');
+        onSaleBikeChange();
+    }
+
+    function onSaleBikeChange() {
+        const sel = document.getElementById('saleImeiSelect');
+        const opt = sel.options[sel.selectedIndex];
+        const price = opt ? opt.getAttribute('data-price') : 0;
+        document.getElementById('saleTotalDisplay').value = fmtINR(price || 0);
+    }
+
+    function togglePaymentFields() {
+        const mode = document.getElementById('salePayMode').value;
+        document.getElementById('splitPayFields').classList.toggle('hidden', mode !== 'CASH_ONLINE');
+        document.getElementById('emiPayFields').classList.toggle('hidden', mode !== 'EMI');
+    }
+
+    document.getElementById('saleForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            imeiNumber: document.getElementById('saleImeiSelect').value,
+            customerName: document.getElementById('saleCustName').value,
+            customerPhone: document.getElementById('saleCustPhone').value,
+            customerAddress: document.getElementById('saleCustAddr').value,
+            paymentMode: document.getElementById('salePayMode').value,
+            cashAmount: document.getElementById('saleCashAmt').value,
+            onlineAmount: document.getElementById('saleOnlineAmt').value,
+            downPayment: document.getElementById('saleDownPayment').value,
+            emiDetails: document.getElementById('saleEmiDetails').value
+        };
+
+        const res = await fetch('/api/sales', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
         const data = await res.json();
+        if (res.ok) {
+            showAlert('Sale recorded successfully for IMEI: ' + data.imeiNumber);
+            e.target.reset();
+            togglePaymentFields();
+            refreshAll();
+        } else {
+            showAlert(data.error || 'Failed to record sale', true);
+        }
+    });
+
+    async function loadSales() {
+        const res = await fetch('/api/sales');
+        if (!res.ok) return;
+        allSales = await res.json();
+        document.getElementById('salesTableBody').innerHTML = allSales.map(s => `<tr>
+            <td>${fmtDate(s.saleDate)}</td>
+            <td><strong>${s.imeiNumber}</strong></td>
+            <td>${s.bikeBrand} ${s.bikeModel}</td>
+            <td>${s.customerName}<br><small style="color:#64748b;">${s.customerPhone}</small></td>
+            <td><span class="badge badge-sold">${s.paymentMode}</span></td>
+            <td>${fmtINR(s.totalAmount)}</td>
+            <td><strong style="color:var(--primary);">${fmtINR(s.amountKeptByUs)}</strong></td>
+            <td>${fmtINR(s.remainingShowroomAmount)}</td>
+            <td>${s.soldBy || '-'}</td>
+        </tr>`).join('');
+    }
+
+    async function trackBike() {
+        const imei = document.getElementById('trackImeiInput').value.trim();
+        if (!imei) return;
+        const box = document.getElementById('trackResult');
+        const res = await fetch('/api/track/' + encodeURIComponent(imei));
+        const data = await res.json();
+
         box.classList.remove('hidden');
         if (!res.ok) {
-            box.innerHTML = `<span style="color:var(--danger); font-weight:700;">${data.error || 'IMEI not found'}</span>`;
+            box.innerHTML = `<span style="color:var(--danger); font-weight:600;">${data.error}</span>`;
             return;
         }
-        const b = data.bike;
-        const s = data.sale;
-        const fittings = data.fittings || [];
-        const brand = b.brandName || b.brand || '';
-        const model = b.modelName || b.model || '';
 
+        const st = data.stock;
+        const sl = data.sale;
         let html = `
-        <div style="font-size:18px; font-weight:800;">${brand} ${model} (${b.color}) — IMEI: ${b.imeiNumber}</div>
-        <div><strong>Current Status:</strong> ${b.status} | <strong>On-Road Price:</strong> ₹${Number(b.onRoadPrice).toLocaleString('en-IN')} | <strong>Extra Cash/Bank Paid:</strong> ₹${Number(b.extraCashPaid || 0).toLocaleString('en-IN')}</div>
-        <div><strong>Stock-In Date:</strong> ${formatDate(b.stockInDate)} (Added by: ${b.addedBy || '-'})</div>
-      `;
-        if (s) {
-            html += `
-          <hr style="border:none; border-top:1px solid var(--border); margin:10px 0;">
-          <div><strong>Sold To:</strong> ${s.customerName} (${s.customerPhone}) — ${s.customerAddress}</div>
-          <div><strong>Sale Date:</strong> ${formatDate(s.saleDate)} | <strong>Sold By:</strong> ${s.soldBy}</div>
-          <div><strong>Payment Mode:</strong> ${s.paymentMode} | <strong>Kept By Us:</strong> ₹${Number(s.amountKeptByUs).toLocaleString('en-IN')} | <strong>Remaining Showroom:</strong> ₹${Number(s.remainingShowroomAmount).toLocaleString('en-IN')}</div>
-          <div><strong>EMI / Notes:</strong> ${s.emiDetails || '-'}</div>
+            <h3 style="margin-bottom:8px;">${st.brand} ${st.modelName} (${st.color || 'Std'}) — IMEI: ${st.imeiNumber}</h3>
+            <p><strong>Current Status:</strong> ${st.status} | <strong>On-Road Price:</strong> ${fmtINR(st.onRoadPrice)}</p>
+            <p><strong>Stock-In Date:</strong> ${fmtDate(st.stockInDate)} (Added by: ${st.addedBy || 'system'})</p>
         `;
+        if (st.status === 'RETURNED_TO_SHOWROOM') {
+            html += `<p style="color:var(--warning); margin-top:6px;"><strong>Returned on:</strong> ${fmtDate(st.stockOutDate)} — Reason: ${st.returnReason}</p>`;
         }
-        if (fittings.length > 0) {
-            const fitLines = fittings.map(f =>
-                `<div>• ${f.itemsSummary} — <strong>Total: ₹${Number(f.totalAmount).toLocaleString('en-IN')}</strong> (${formatDate(f.createdDate)})</div>`
-            ).join('');
-            html += `
-              <hr style="border:none; border-top:1px solid var(--border); margin:10px 0;">
-              <div><strong>Extra Fittings Added:</strong></div>
-              ${fitLines}
-            `;
+        if (sl) {
+            html += `<hr style="margin:10px 0; border:none; border-top:1px solid var(--border);">
+                <p><strong>Sold To:</strong> ${sl.customerName} (${sl.customerPhone}) — ${sl.customerAddress || ''}</p>
+                <p><strong>Sale Date:</strong> ${fmtDate(sl.saleDate)} | <strong>Sold By:</strong> ${sl.soldBy}</p>
+                <p><strong>Payment Mode:</strong> ${sl.paymentMode} | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>Remaining Showroom:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
+                ${sl.emiDetails ? `<p><strong>EMI / Notes:</strong> ${sl.emiDetails}</p>` : ''}`;
         }
         box.innerHTML = html;
     }
 
-    // 9. ADMIN STAFF MANAGEMENT
     async function loadUsers() {
-        const res = await fetch('/api/users', { credentials: 'include' });
+        const res = await fetch('/api/users');
         if (!res.ok) return;
         const users = await res.json();
-        document.getElementById('usersTableBody').innerHTML = users.map(u => `
-        <tr>
-          <td>${u.fullName}</td>
-          <td>${u.email}</td>
-          <td><strong>${u.role}</strong></td>
-          <td>${u.active ? '<span class="badge badge-stock">ACTIVE</span>' : '<span class="badge badge-ret">DISABLED</span>'}</td>
-          <td><button class="btn btn-outline" onclick="toggleUser(${u.id})">${u.active ? 'Disable' : 'Enable'}</button></td>
-        </tr>
-      `).join('');
+        document.getElementById('usersTableBody').innerHTML = users.map(u => `<tr>
+            <td>${u.id}</td>
+            <td><strong>${u.fullName}</strong></td>
+            <td>${u.email}</td>
+            <td><span class="badge badge-sold">${u.role}</span></td>
+            <td><span class="badge ${u.active ? 'badge-stock' : 'badge-inactive'}">${u.active ? 'ACTIVE' : 'DISABLED'}</span></td>
+            <td>
+                <button class="btn btn-outline btn-sm" onclick="toggleUser(${u.id})">
+                    ${u.active ? 'Disable' : 'Enable'}
+                </button>
+            </td>
+        </tr>`).join('');
     }
 
-    async function createUser(e) {
+    document.getElementById('createUserForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const payload = {
+            fullName: document.getElementById('newFullName').value,
+            email: document.getElementById('newEmail').value,
+            role: document.getElementById('newRole').value
+        };
         const res = await fetch('/api/users', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({
-                fullName: document.getElementById('newUserName').value.trim(),
-                email: document.getElementById('newUserEmail').value.trim(),
-                role: document.getElementById('newUserRole').value
-            })
+            body: JSON.stringify(payload)
         });
         const data = await res.json();
-        if (!res.ok) { alert(data.error || 'Failed to add user'); return; }
-        e.target.reset();
-        loadUsers();
-    }
+        if (res.ok) {
+            showAlert(data.message);
+            e.target.reset();
+            loadUsers();
+        } else {
+            showAlert(data.error || 'Failed to add user', true);
+        }
+    });
 
     async function toggleUser(id) {
-        const res = await fetch(`/api/users/${id}/toggle`, { method: 'POST', credentials: 'include' });
+        const res = await fetch('/api/users/' + id + '/toggle', { method: 'POST' });
         const data = await res.json();
-        if (!res.ok) { alert(data.error || 'Action failed'); return; }
-        loadUsers();
+        if (res.ok) {
+            loadUsers();
+        } else {
+            showAlert(data.error || 'Action failed', true);
+        }
     }
 
-    function formatDate(dt) {
-        if (!dt) return '-';
-        return new Date(dt).toLocaleString('en-IN', {
-            day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true
-        });
+    function toggleExcelBox() {
+        const box = document.getElementById('excelExportBox');
+        box.classList.toggle('hidden');
+        if (!box.classList.contains('hidden')) {
+            const today = new Date().toISOString().split('T')[0];
+            const firstDay = today.slice(0, 8) + '01';
+            if (!document.getElementById('excelFromDate').value) document.getElementById('excelFromDate').value = firstDay;
+            if (!document.getElementById('excelToDate').value) document.getElementById('excelToDate').value = today;
+        }
     }
 
-    window.addEventListener('DOMContentLoaded', checkAuthOnLoad);
+    function downloadExcel() {
+        const from = document.getElementById('excelFromDate').value;
+        const to = document.getElementById('excelToDate').value;
+        if (!from || !to) {
+            showAlert('Please select both From Date and To Date', true);
+            return;
+        }
+        window.location.href = `/api/export/excel?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+    }
+
+    function downloadAllTimeExcel() {
+        const today = new Date().toISOString().split('T')[0];
+        window.location.href = `/api/export/excel?from=2020-01-01&to=${encodeURIComponent(today)}`;
+    }
+
+    checkAuth();
 </script>
 </body>
 </html>
