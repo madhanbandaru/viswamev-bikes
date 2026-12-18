@@ -2,9 +2,11 @@ package com.viswamev.service;
 
 import com.viswamev.model.BikeSale;
 import com.viswamev.model.BikeStock;
+import com.viswamev.model.SparePartSale;
 import com.viswamev.repository.BikeSaleRepository;
 import com.viswamev.repository.BikeStockRepository;
 import com.viswamev.repository.ShowroomCreditDepositRepository;
+import com.viswamev.repository.SparePartSaleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,7 @@ public class ShowroomService {
     private final BikeStockRepository stockRepo;
     private final BikeSaleRepository saleRepo;
     private final ShowroomCreditDepositRepository depositRepo;
+    private final SparePartSaleRepository sparePartRepo;
 
     public BikeStock addStockIn(BikeStock bike) {
         String cleanImei = bike.getImeiNumber() != null ? bike.getImeiNumber().trim() : "";
@@ -139,14 +142,34 @@ public class ShowroomService {
         return Double.parseDouble(val.toString());
     }
 
-    public Map<String, Object> trackByImei(String imeiNumber) {
-        String cleanImei = imeiNumber.trim();
-        BikeStock stock = stockRepo.findByImeiNumber(cleanImei)
-                .orElseThrow(() -> new IllegalArgumentException("No bike record found for IMEI: " + cleanImei));
+    public Map<String, Object> trackByQuery(String rawQuery) {
+        String q = rawQuery != null ? rawQuery.trim() : "";
+        if (q.isEmpty()) {
+            throw new IllegalArgumentException("Please enter an IMEI Number or Customer Phone Number");
+        }
 
         Map<String, Object> result = new HashMap<>();
-        result.put("stock", stock);
-        saleRepo.findByImeiNumber(cleanImei).ifPresent(sale -> result.put("sale", sale));
+
+        // 1. Check if it matches a Bike IMEI directly
+        var stockOpt = stockRepo.findByImeiNumber(q);
+        if (stockOpt.isPresent()) {
+            BikeStock stock = stockOpt.get();
+            result.put("stock", stock);
+            saleRepo.findByImeiNumber(q).ifPresent(sale -> result.put("sale", sale));
+            result.put("spareParts", sparePartRepo.findByImeiNumberOrderBySaleDateDesc(q));
+            return result;
+        }
+
+        // 2. Otherwise search by Customer Phone Number
+        List<BikeSale> salesByPhone = saleRepo.findByCustomerPhoneOrderBySaleDateDesc(q);
+        List<SparePartSale> sparesByPhone = sparePartRepo.findByCustomerPhoneOrderBySaleDateDesc(q);
+
+        if (salesByPhone.isEmpty() && sparesByPhone.isEmpty()) {
+            throw new IllegalArgumentException("No bike, sale, or spare parts record found for: " + q);
+        }
+
+        result.put("sales", salesByPhone);
+        result.put("spareParts", sparesByPhone);
         return result;
     }
 
@@ -183,9 +206,18 @@ public class ShowroomService {
                 .sum();
 
         double totalShowroomCredits = (totalReturnedAmount + totalRemainingToShowroom + totalAdminDeposits) - totalUsedFromShowroom;
+        List<SparePartSale> allSpareParts = sparePartRepo.findAll();
+        double totalSparePartsSales = allSpareParts.stream().mapToDouble(SparePartSale::getTotalAmount).sum();
+        double totalSparePartsCash = allSpareParts.stream().mapToDouble(SparePartSale::getCashAmount).sum();
+        double totalSparePartsOnline = allSpareParts.stream().mapToDouble(SparePartSale::getOnlineAmount).sum();
+
 
         Map<String, Object> summary = new HashMap<>();
         summary.put("totalBikesReceived", allStock.size());
+        summary.put("sparePartsCount", allSpareParts.size());
+        summary.put("totalSparePartsSales", totalSparePartsSales);
+        summary.put("totalSparePartsCash", totalSparePartsCash);
+        summary.put("totalSparePartsOnline", totalSparePartsOnline);
         summary.put("inStockCount", inStockCount);
         summary.put("returnedCount", returnedCount);
         summary.put("soldCount", soldCount);

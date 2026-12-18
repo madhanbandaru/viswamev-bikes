@@ -96,10 +96,10 @@ public class ShowroomController {
         }
     }
 
-    @GetMapping("/track/{imei}")
-    public ResponseEntity<?> trackImei(@PathVariable String imei) {
+    @GetMapping("/track/{query}")
+    public ResponseEntity<?> trackImeiOrPhone(@PathVariable String query) {
         try {
-            return ResponseEntity.ok(showroomService.trackByImei(imei));
+            return ResponseEntity.ok(showroomService.trackByQuery(query));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

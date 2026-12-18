@@ -7,4 +7,5 @@ import java.util.List;
 public interface SparePartSaleRepository extends JpaRepository<SparePartSale, Long> {
     List<SparePartSale> findAllByOrderBySaleDateDesc();
     List<SparePartSale> findByImeiNumberOrderBySaleDateDesc(String imeiNumber);
+    List<SparePartSale> findByCustomerPhoneOrderBySaleDateDesc(String customerPhone);
 }

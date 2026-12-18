@@ -248,6 +248,11 @@
                 <div class="stat-value" id="statCredits">₹0</div>
                 <div class="stat-sub" style="color: var(--info);">Return: <span id="statRetAmt">₹0</span> | EMI: <span id="statRemShowroom">₹0</span> | Deposit: <span id="statDepAmt">₹0</span></div>
             </div>
+            <div class="stat-card">
+                <div class="stat-label">Spare Parts Sales</div>
+                <div class="stat-value" id="statSpareTotal">₹0</div>
+                <div class="stat-sub">Cash: <span id="statSpareCash">₹0</span> | Online: <span id="statSpareOnline">₹0</span></div>
+            </div>
         </div>
 
         <!-- NAVIGATION TABS -->
@@ -426,7 +431,6 @@
             <div class="card">
                 <div class="card-header">
                     <div class="card-title">Spare Parts Addition (Showroom / Outside Bike)</div>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="addSparePartRow()">+ Add Part</button>
                 </div>
                 <form id="sparePartsForm">
                     <div class="form-grid">
@@ -463,15 +467,31 @@
                         </div>
                     </div>
 
-                    <div style="margin: 12px 0;">
-                        <label style="margin-bottom: 8px;">Parts List (Add / Remove Multiple Parts) *</label>
-                        <div id="spPartsContainer">
-                            <div class="sp-part-row" style="display:grid; grid-template-columns: 2fr 1fr auto; gap:8px; margin-bottom:8px; align-items:center;">
-                                <input type="text" class="sp-part-name" placeholder="Part Name (e.g., Crash Guard, Helmet)" required />
-                                <input type="number" class="sp-part-price" step="0.01" min="0" placeholder="Price (₹)" oninput="calcSparePartsTotal()" required />
-                                <button type="button" class="btn btn-danger btn-sm" onclick="removeSparePartRow(this)">X</button>
-                            </div>
+                    <!-- ADD / EDIT SINGLE PART INPUT -->
+                    <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:12px; margin:12px 0;">
+                        <label style="margin-bottom:8px;">Add / Edit Part One by One</label>
+                        <div style="display:grid; grid-template-columns: 2fr 1fr auto; gap:8px; align-items:center;">
+                            <input type="text" id="spItemName" placeholder="Part Name (e.g., Crash Guard, Helmet)" />
+                            <input type="number" id="spItemPrice" step="0.01" min="0" placeholder="Price (₹)" />
+                            <button type="button" id="spAddItemBtn" class="btn btn-dark btn-sm" onclick="addOrUpdateSpareItem()">+ Add Part</button>
                         </div>
+                    </div>
+
+                    <!-- ADDED PARTS LIST (EDIT / DELETE BEFORE SAVING) -->
+                    <div class="table-wrap" style="margin-bottom:12px;">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Part Name</th>
+                                <th>Price (₹)</th>
+                                <th>Action</th>
+                            </tr>
+                            </thead>
+                            <tbody id="spDraftListBody">
+                            <tr><td colspan="4" style="color:var(--muted); text-align:center;">No parts added yet. Add a part above.</td></tr>
+                            </tbody>
+                        </table>
                     </div>
 
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-top:10px; border-top:1px solid var(--border);">
@@ -530,14 +550,14 @@
             </div>
         </div>
 
-        <!-- TAB 3: TRACK IMEI (ADMIN & EMPLOYEE) -->
+        <!-- TAB 3: TRACK IMEI / PHONE (ADMIN & EMPLOYEE) -->
         <div id="trackTab" class="tab-content hidden">
             <div class="card">
                 <div class="card-header">
-                    <div class="card-title">Track Complete Bike Journey by IMEI</div>
+                    <div class="card-title">Track Bike, Customer & Spare Parts (IMEI or Phone)</div>
                 </div>
-                <div style="display:flex; gap:10px; max-width:500px;">
-                    <input type="text" id="trackImeiInput" placeholder="Enter exact IMEI number..." />
+                <div style="display:flex; gap:10px; max-width:520px;">
+                    <input type="text" id="trackImeiInput" placeholder="Enter exact IMEI or 10-digit Phone Number..." />
                     <button class="btn btn-dark" onclick="trackBike()">Search</button>
                 </div>
                 <div id="trackResult" class="track-box hidden"></div>
@@ -600,6 +620,8 @@
     let currentUser = null;
     let allStocks = [];
     let allSales = [];
+    let sparePartsDraft = [];
+    let editingSpareIndex = -1;
 
     const fmtINR = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
     const fmtDate = (d) => d ? new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
@@ -753,6 +775,9 @@
         document.getElementById('statRetAmt').textContent = fmtINR(s.totalReturnedAmount);
         document.getElementById('statRemShowroom').textContent = fmtINR(s.totalRemainingToShowroom);
         document.getElementById('statDepAmt').textContent = fmtINR(s.totalAdminDeposits);
+        document.getElementById('statSpareTotal').textContent = fmtINR(s.totalSparePartsSales);
+        document.getElementById('statSpareCash').textContent = fmtINR(s.totalSparePartsCash);
+        document.getElementById('statSpareOnline').textContent = fmtINR(s.totalSparePartsOnline);
     }
 
     async function loadStocks() {
@@ -938,36 +963,74 @@
         </tr>`).join('');
     }
 
-    function addSparePartRow() {
-        const container = document.getElementById('spPartsContainer');
-        const row = document.createElement('div');
-        row.className = 'sp-part-row';
-        row.style.cssText = 'display:grid; grid-template-columns: 2fr 1fr auto; gap:8px; margin-bottom:8px; align-items:center;';
-        row.innerHTML = `
-            <input type="text" class="sp-part-name" placeholder="Part Name" required />
-            <input type="number" class="sp-part-price" step="0.01" min="0" placeholder="Price (₹)" oninput="calcSparePartsTotal()" required />
-            <button type="button" class="btn btn-danger btn-sm" onclick="removeSparePartRow(this)">X</button>
-        `;
-        container.appendChild(row);
-    }
+    function addOrUpdateSpareItem() {
+        const nameEl = document.getElementById('spItemName');
+        const priceEl = document.getElementById('spItemPrice');
+        const name = nameEl.value.trim();
+        const price = Number(priceEl.value);
 
-    function removeSparePartRow(btn) {
-        const container = document.getElementById('spPartsContainer');
-        if (container.children.length > 1) {
-            btn.parentElement.remove();
-        } else {
-            const row = btn.parentElement;
-            row.querySelector('.sp-part-name').value = '';
-            row.querySelector('.sp-part-price').value = '';
+        if (!name || isNaN(price) || price < 0 || priceEl.value === '') {
+            showAlert('Please enter a valid Part Name and Price', true);
+            return;
         }
-        calcSparePartsTotal();
+
+        if (editingSpareIndex >= 0) {
+            sparePartsDraft[editingSpareIndex] = { name, price };
+            editingSpareIndex = -1;
+            document.getElementById('spAddItemBtn').textContent = '+ Add Part';
+        } else {
+            sparePartsDraft.push({ name, price });
+        }
+
+        nameEl.value = '';
+        priceEl.value = '';
+        nameEl.focus();
+        renderSpareDraftList();
     }
 
-    function calcSparePartsTotal() {
+    function editSpareDraftItem(idx) {
+        const item = sparePartsDraft[idx];
+        document.getElementById('spItemName').value = item.name;
+        document.getElementById('spItemPrice').value = item.price;
+        editingSpareIndex = idx;
+        document.getElementById('spAddItemBtn').textContent = 'Update Part';
+        document.getElementById('spItemName').focus();
+    }
+
+    function deleteSpareDraftItem(idx) {
+        sparePartsDraft.splice(idx, 1);
+        if (editingSpareIndex === idx) {
+            editingSpareIndex = -1;
+            document.getElementById('spAddItemBtn').textContent = '+ Add Part';
+            document.getElementById('spItemName').value = '';
+            document.getElementById('spItemPrice').value = '';
+        }
+        renderSpareDraftList();
+    }
+
+    function renderSpareDraftList() {
+        const tbody = document.getElementById('spDraftListBody');
+        if (sparePartsDraft.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted); text-align:center;">No parts added yet. Add a part above.</td></tr>';
+            document.getElementById('spTotalDisplay').textContent = '₹0';
+            return;
+        }
+
         let total = 0;
-        document.querySelectorAll('.sp-part-price').forEach(inp => { total += Number(inp.value || 0); });
+        tbody.innerHTML = sparePartsDraft.map((item, idx) => {
+            total += Number(item.price || 0);
+            return `<tr>
+                <td>${idx + 1}</td>
+                <td><strong>${item.name}</strong></td>
+                <td>${fmtINR(item.price)}</td>
+                <td style="display:flex; gap:6px;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="editSpareDraftItem(${idx})">Edit</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="deleteSpareDraftItem(${idx})">Remove</button>
+                </td>
+            </tr>`;
+        }).join('');
+
         document.getElementById('spTotalDisplay').textContent = fmtINR(total);
-        return total;
     }
 
     function toggleSparePayFields() {
@@ -977,23 +1040,25 @@
 
     document.getElementById('sparePartsForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const parts = [];
-        document.querySelectorAll('#spPartsContainer .sp-part-row').forEach(row => {
-            const name = row.querySelector('.sp-part-name').value.trim();
-            const price = Number(row.querySelector('.sp-part-price').value || 0);
-            if (name) parts.push(`${name} (₹${price})`);
-        });
-        const total = calcSparePartsTotal();
+        if (sparePartsDraft.length === 0) {
+            showAlert('Please add at least one spare part to the list before saving.', true);
+            return;
+        }
+
+        const total = sparePartsDraft.reduce((sum, i) => sum + Number(i.price || 0), 0);
+        const partsSummary = sparePartsDraft.map(i => `${i.name} (₹${i.price})`).join(', ');
+
         const payload = {
             imeiNumber: document.getElementById('spImei').value.trim(),
             customerName: document.getElementById('spCustName').value.trim(),
             customerPhone: document.getElementById('spCustPhone').value.trim(),
-            partsSummary: parts.join(', '),
+            partsSummary,
             totalAmount: total,
             paymentMode: document.getElementById('spPayMode').value,
             cashAmount: document.getElementById('spCashAmt').value || 0,
             onlineAmount: document.getElementById('spOnlineAmt').value || 0
         };
+
         const res = await fetch('/api/spare-parts', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1004,15 +1069,15 @@
         if (res.ok) {
             showAlert('Spare parts sale saved successfully!');
             e.target.reset();
-            document.getElementById('spPartsContainer').innerHTML = `
-                <div class="sp-part-row" style="display:grid; grid-template-columns: 2fr 1fr auto; gap:8px; margin-bottom:8px; align-items:center;">
-                    <input type="text" class="sp-part-name" placeholder="Part Name (e.g., Crash Guard, Helmet)" required />
-                    <input type="number" class="sp-part-price" step="0.01" min="0" placeholder="Price (₹)" oninput="calcSparePartsTotal()" required />
-                    <button type="button" class="btn btn-danger btn-sm" onclick="removeSparePartRow(this)">X</button>
-                </div>`;
-            calcSparePartsTotal();
+            sparePartsDraft = [];
+            editingSpareIndex = -1;
+            document.getElementById('spAddItemBtn').textContent = '+ Add Part';
+            renderSpareDraftList();
             toggleSparePayFields();
-            if (currentUser && currentUser.role === 'ADMIN') loadSpareParts();
+            if (currentUser && currentUser.role === 'ADMIN') {
+                loadSpareParts();
+                loadSummary();
+            }
         } else {
             showAlert(data.error || 'Failed to save spare parts', true);
         }
@@ -1034,10 +1099,10 @@
     }
 
     async function trackBike() {
-        const imei = document.getElementById('trackImeiInput').value.trim();
-        if (!imei) return;
+        const query = document.getElementById('trackImeiInput').value.trim();
+        if (!query) return;
         const box = document.getElementById('trackResult');
-        const res = await fetch('/api/track/' + encodeURIComponent(imei), { credentials: 'include' });
+        const res = await fetch('/api/track/' + encodeURIComponent(query), { credentials: 'include' });
         const data = await res.json();
 
         box.classList.remove('hidden');
@@ -1046,23 +1111,58 @@
             return;
         }
 
-        const st = data.stock;
-        const sl = data.sale;
-        let html = `
-            <h3 style="margin-bottom:8px;">${st.brand} ${st.modelName} (${st.color || 'Std'}) — IMEI: ${st.imeiNumber}</h3>
-            <p><strong>Current Status:</strong> ${st.status} | <strong>On-Road Price:</strong> ${fmtINR(st.onRoadPrice)}</p>
-            <p><strong>Stock-In Date:</strong> ${fmtDate(st.stockInDate)} (Added by: ${st.addedBy || 'system'})</p>
-        `;
-        if (st.status === 'RETURNED_TO_SHOWROOM') {
-            html += `<p style="color:var(--warning); margin-top:6px;"><strong>Returned on:</strong> ${fmtDate(st.stockOutDate)} — Reason: ${st.returnReason}</p>`;
+        let html = '';
+
+        // Case 1: Matched by IMEI
+        if (data.stock) {
+            const st = data.stock;
+            const sl = data.sale;
+            html += `
+                <h3 style="margin-bottom:8px;">${st.brand} ${st.modelName} (${st.color || 'Std'}) — IMEI: ${st.imeiNumber}</h3>
+                <p><strong>Current Status:</strong> ${st.status} | <strong>On-Road Price:</strong> ${fmtINR(st.onRoadPrice)}</p>
+                <p><strong>Stock-In Date:</strong> ${fmtDate(st.stockInDate)} (Added by: ${st.addedBy || 'system'})</p>
+            `;
+            if (st.status === 'RETURNED_TO_SHOWROOM') {
+                html += `<p style="color:var(--warning); margin-top:6px;"><strong>Returned on:</strong> ${fmtDate(st.stockOutDate)} — Reason: ${st.returnReason}</p>`;
+            }
+            if (sl) {
+                html += `<hr style="margin:10px 0; border:none; border-top:1px solid var(--border);">
+                    <p><strong>Sold To:</strong> ${sl.customerName} (${sl.customerPhone}) — ${sl.customerAddress || ''}</p>
+                    <p><strong>Sale Date:</strong> ${fmtDate(sl.saleDate)} | <strong>Sold By:</strong> ${sl.soldBy}</p>
+                    <p><strong>Payment Mode:</strong> ${sl.paymentMode} | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>To Showroom Credits:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
+                    ${sl.emiDetails ? `<p><strong>EMI / Notes:</strong> ${sl.emiDetails}</p>` : ''}`;
+            }
         }
-        if (sl) {
-            html += `<hr style="margin:10px 0; border:none; border-top:1px solid var(--border);">
-                <p><strong>Sold To:</strong> ${sl.customerName} (${sl.customerPhone}) — ${sl.customerAddress || ''}</p>
-                <p><strong>Sale Date:</strong> ${fmtDate(sl.saleDate)} | <strong>Sold By:</strong> ${sl.soldBy}</p>
-                <p><strong>Payment Mode:</strong> ${sl.paymentMode} | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>To Showroom Credits:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
-                ${sl.emiDetails ? `<p><strong>EMI / Notes:</strong> ${sl.emiDetails}</p>` : ''}`;
+
+        // Case 2: Matched by Customer Phone Number (Bikes Purchased)
+        if (data.sales && data.sales.length > 0) {
+            html += `<h3 style="margin-bottom:8px;">Bikes Purchased (${data.sales.length})</h3>`;
+            data.sales.forEach(sl => {
+                html += `<div style="padding:10px; border:1px solid var(--border); border-radius:8px; background:#fff; margin-bottom:8px;">
+                    <p><strong>${sl.bikeBrand} ${sl.bikeModel}</strong> (${sl.bikeColor || 'Std'}) — IMEI: <strong>${sl.imeiNumber}</strong></p>
+                    <p><strong>Customer:</strong> ${sl.customerName} (${sl.customerPhone}) — ${sl.customerAddress || ''}</p>
+                    <p><strong>Date:</strong> ${fmtDate(sl.saleDate)} | <strong>Mode:</strong> ${sl.paymentMode} | <strong>Total:</strong> ${fmtINR(sl.totalAmount)} | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>To Showroom Credits:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
+                    ${sl.emiDetails ? `<p><strong>EMI / Notes:</strong> ${sl.emiDetails}</p>` : ''}
+                </div>`;
+            });
         }
+
+        // Spare Parts History (for both IMEI and Phone searches)
+        const spList = data.spareParts || [];
+        html += `<hr style="margin:12px 0; border:none; border-top:1px solid var(--border);">
+                 <h3 style="margin-bottom:8px;">Spare Parts History (${spList.length})</h3>`;
+        if (spList.length === 0) {
+            html += `<p style="color:var(--muted);">No spare parts records found.</p>`;
+        } else {
+            html += spList.map(sp => `
+                <div style="padding:10px; border:1px solid var(--border); border-radius:8px; background:#fff; margin-bottom:8px;">
+                    <p><strong>${fmtDate(sp.saleDate)}</strong> — <strong>${sp.imeiNumber || 'Outside Bike'}</strong> (${sp.customerName} | ${sp.customerPhone})</p>
+                    <p><strong>Parts:</strong> ${sp.partsSummary}</p>
+                    <p><strong>Payment Mode:</strong> ${sp.paymentMode} | <strong>Total:</strong> <strong style="color:var(--primary);">${fmtINR(sp.totalAmount)}</strong> | <strong>Sold By:</strong> ${sp.soldBy || '-'}</p>
+                </div>
+            `).join('');
+        }
+
         box.innerHTML = html;
     }
 

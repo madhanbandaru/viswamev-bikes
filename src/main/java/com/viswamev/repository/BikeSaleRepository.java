@@ -7,5 +7,6 @@ import java.util.Optional;
 
 public interface BikeSaleRepository extends JpaRepository<BikeSale, Long> {
     Optional<BikeSale> findByImeiNumber(String imeiNumber);
+    List<BikeSale> findByCustomerPhoneOrderBySaleDateDesc(String customerPhone);
     List<BikeSale> findAllByOrderBySaleDateDesc();
 }
