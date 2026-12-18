@@ -253,7 +253,7 @@
         <!-- NAVIGATION TABS -->
         <div class="tabs">
             <button id="stockTabBtn" class="tab-btn active admin-only hidden" onclick="switchTab('stockTab', this)">Stock & Stock-In</button>
-            <button id="saleTabBtn" class="tab-btn admin-only hidden" onclick="switchTab('saleTab', this)">Record Sale</button>
+            <button id="saleTabBtn" class="tab-btn" onclick="switchTab('saleTab', this)">Record Sale</button>
             <button id="trackTabBtn" class="tab-btn" onclick="switchTab('trackTab', this)">Track IMEI</button>
             <button id="usersTabBtn" class="tab-btn admin-only hidden" onclick="switchTab('usersTab', this)">Staff & Users</button>
         </div>
@@ -316,7 +316,7 @@
             </div>
         </div>
 
-        <!-- TAB 2: RECORD SALE (ADMIN ONLY) -->
+        <!-- TAB 2: RECORD SALE (ADMIN & EMPLOYEE) -->
         <div id="saleTab" class="tab-content hidden">
             <div class="card">
                 <div class="card-header">
@@ -387,7 +387,8 @@
                 </form>
             </div>
 
-            <div class="card">
+            <!-- SALES LEDGER (ADMIN ONLY) -->
+            <div class="card admin-only hidden">
                 <div class="card-header">
                     <div class="card-title">Recent Sales Ledger</div>
                 </div>
@@ -444,7 +445,7 @@
                     <div class="form-group">
                         <label>Role *</label>
                         <select id="newRole">
-                            <option value="EMPLOYEE">EMPLOYEE (IMEI Tracking Only)</option>
+                            <option value="EMPLOYEE">EMPLOYEE (Record Sale & Track IMEI)</option>
                             <option value="ADMIN">ADMIN (Full Access + Excel + Returns + Sales)</option>
                         </select>
                     </div>
@@ -600,7 +601,7 @@
         if (isAdmin) {
             switchTab('stockTab', document.getElementById('stockTabBtn'));
         } else {
-            switchTab('trackTab', document.getElementById('trackTabBtn'));
+            switchTab('saleTab', document.getElementById('saleTabBtn'));
         }
 
         refreshAll();
@@ -614,8 +615,9 @@
     }
 
     async function refreshAll() {
+        await loadStocks();
         if (currentUser && currentUser.role === 'ADMIN') {
-            await Promise.all([loadSummary(), loadStocks(), loadSales(), loadUsers()]);
+            await Promise.all([loadSummary(), loadSales(), loadUsers()]);
         }
     }
 
@@ -639,7 +641,9 @@
         const res = await fetch('/api/stock', { credentials: 'include' });
         if (!res.ok) return;
         allStocks = await res.json();
-        renderStockTable();
+        if (currentUser && currentUser.role === 'ADMIN') {
+            renderStockTable();
+        }
         populateSaleDropdown();
     }
 

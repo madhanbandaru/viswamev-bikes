@@ -26,13 +26,14 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/index.html", "/api/health", "/api/auth/send-otp", "/api/auth/verify-otp", "/api/auth/me").permitAll()
-                        // ADMIN ONLY: users, excel, summary, sales (view & record), stock add/return/edit/delete
+                        // ADMIN ONLY: users, excel, summary, sales list view, stock add/return/edit/delete
                         .requestMatchers("/api/users/**", "/api/export/excel", "/api/summary").hasRole("ADMIN")
-                        .requestMatchers("/api/sales", "/api/sales/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/sales", "/api/sales/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/stock", "/api/stock/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/stock/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/stock/**").hasRole("ADMIN")
-                        // Both ADMIN and EMPLOYEE can view stock and track IMEI
+                        // BOTH ADMIN & EMPLOYEE: Record a new sale, view available stock for dropdown, track IMEI
+                        .requestMatchers(HttpMethod.POST, "/api/sales").hasAnyRole("ADMIN", "EMPLOYEE")
                         .requestMatchers(HttpMethod.GET, "/api/stock", "/api/track/**").hasAnyRole("ADMIN", "EMPLOYEE")
                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "EMPLOYEE")
                         .anyRequest().permitAll()
