@@ -226,8 +226,8 @@
             </p>
         </div>
 
-        <!-- SUMMARY CARDS -->
-        <div class="stats-grid">
+        <!-- SUMMARY CARDS (ADMIN ONLY) -->
+        <div class="stats-grid admin-only hidden">
             <div class="stat-card">
                 <div class="stat-label">In Shop Stock</div>
                 <div class="stat-value" id="statInStock">0</div>
@@ -244,22 +244,22 @@
                 <div class="stat-sub">Cash: <span id="statCash">₹0</span> | Online: <span id="statOnline">₹0</span></div>
             </div>
             <div class="stat-card">
-                <div class="stat-label">EMI Down Payments</div>
-                <div class="stat-value" id="statEmiDown">₹0</div>
-                <div class="stat-sub" style="color: var(--info);">Remaining Showroom: <span id="statRemShowroom">₹0</span></div>
+                <div class="stat-label">Showroom Credits (Return + EMI)</div>
+                <div class="stat-value" id="statCredits">₹0</div>
+                <div class="stat-sub" style="color: var(--info);">Return: <span id="statRetAmt">₹0</span> | EMI: <span id="statRemShowroom">₹0</span></div>
             </div>
         </div>
 
         <!-- NAVIGATION TABS -->
         <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('stockTab', this)">Stock & Stock-In</button>
-            <button class="tab-btn" onclick="switchTab('saleTab', this)">Record Sale</button>
-            <button class="tab-btn" onclick="switchTab('trackTab', this)">Track IMEI</button>
-            <button class="tab-btn admin-only hidden" onclick="switchTab('usersTab', this)">Staff & Users</button>
+            <button id="stockTabBtn" class="tab-btn active admin-only hidden" onclick="switchTab('stockTab', this)">Stock & Stock-In</button>
+            <button id="saleTabBtn" class="tab-btn admin-only hidden" onclick="switchTab('saleTab', this)">Record Sale</button>
+            <button id="trackTabBtn" class="tab-btn" onclick="switchTab('trackTab', this)">Track IMEI</button>
+            <button id="usersTabBtn" class="tab-btn admin-only hidden" onclick="switchTab('usersTab', this)">Staff & Users</button>
         </div>
 
-        <!-- TAB 1: STOCK & STOCK-IN -->
-        <div id="stockTab" class="tab-content">
+        <!-- TAB 1: STOCK & STOCK-IN (ADMIN ONLY) -->
+        <div id="stockTab" class="tab-content admin-only hidden">
             <div class="card">
                 <div class="card-header">
                     <div class="card-title">Add New Bike (Stock-In)</div>
@@ -307,7 +307,7 @@
                             <th>Status</th>
                             <th>Added By</th>
                             <th>Stock-In Date</th>
-                            <th class="admin-only hidden">Action</th>
+                            <th>Action</th>
                         </tr>
                         </thead>
                         <tbody id="stockTableBody"></tbody>
@@ -316,7 +316,7 @@
             </div>
         </div>
 
-        <!-- TAB 2: RECORD SALE -->
+        <!-- TAB 2: RECORD SALE (ADMIN ONLY) -->
         <div id="saleTab" class="tab-content hidden">
             <div class="card">
                 <div class="card-header">
@@ -352,7 +352,7 @@
                                 <option value="ONLINE">ONLINE (Full Kept By Us)</option>
                                 <option value="CASH">CASH (Full Kept By Us)</option>
                                 <option value="CASH_ONLINE">CASH + ONLINE Split</option>
-                                <option value="EMI">EMI (Down Payment Kept By Us)</option>
+                                <option value="EMI">EMI (Remaining goes to Showroom Credits)</option>
                             </select>
                         </div>
                     </div>
@@ -402,7 +402,7 @@
                             <th>Mode</th>
                             <th>Total</th>
                             <th>Kept By Us</th>
-                            <th>To Showroom</th>
+                            <th>To Showroom Credits</th>
                             <th>Sold By</th>
                         </tr>
                         </thead>
@@ -412,7 +412,7 @@
             </div>
         </div>
 
-        <!-- TAB 3: TRACK IMEI -->
+        <!-- TAB 3: TRACK IMEI (ADMIN & EMPLOYEE) -->
         <div id="trackTab" class="tab-content hidden">
             <div class="card">
                 <div class="card-header">
@@ -444,8 +444,8 @@
                     <div class="form-group">
                         <label>Role *</label>
                         <select id="newRole">
-                            <option value="EMPLOYEE">EMPLOYEE (Stock-In & Sales)</option>
-                            <option value="ADMIN">ADMIN (Full Access + Excel + Returns)</option>
+                            <option value="EMPLOYEE">EMPLOYEE (IMEI Tracking Only)</option>
+                            <option value="ADMIN">ADMIN (Full Access + Excel + Returns + Sales)</option>
                         </select>
                     </div>
                     <div class="form-group" style="display:flex; align-items:flex-end;">
@@ -496,7 +496,7 @@
 
     async function checkAuth() {
         try {
-            const res = await fetch('/api/auth/me');
+            const res = await fetch('/api/auth/me', { credentials: 'include' });
             if (!res.ok) throw new Error();
             currentUser = await res.json();
             initApp();
@@ -522,6 +522,7 @@
             const res = await fetch('/api/auth/send-otp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
                 body: JSON.stringify({ email })
             });
             const data = await res.json();
@@ -559,6 +560,7 @@
             const res = await fetch('/api/auth/verify-otp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
                 body: JSON.stringify({ email, otp })
             });
             const data = await res.json();
@@ -579,7 +581,7 @@
     });
 
     async function logout() {
-        await fetch('/api/auth/logout', { method: 'POST' });
+        await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
         location.reload();
     }
 
@@ -595,6 +597,12 @@
             el.classList.toggle('hidden', !isAdmin);
         });
 
+        if (isAdmin) {
+            switchTab('stockTab', document.getElementById('stockTabBtn'));
+        } else {
+            switchTab('trackTab', document.getElementById('trackTabBtn'));
+        }
+
         refreshAll();
     }
 
@@ -602,16 +610,17 @@
         document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         document.getElementById(tabId).classList.remove('hidden');
-        btn.classList.add('active');
+        if (btn) btn.classList.add('active');
     }
 
     async function refreshAll() {
-        await Promise.all([loadSummary(), loadStocks(), loadSales()]);
-        if (currentUser && currentUser.role === 'ADMIN') await loadUsers();
+        if (currentUser && currentUser.role === 'ADMIN') {
+            await Promise.all([loadSummary(), loadStocks(), loadSales(), loadUsers()]);
+        }
     }
 
     async function loadSummary() {
-        const res = await fetch('/api/summary');
+        const res = await fetch('/api/summary', { credentials: 'include' });
         if (!res.ok) return;
         const s = await res.json();
         document.getElementById('statInStock').textContent = s.inStockCount;
@@ -621,12 +630,13 @@
         document.getElementById('statKept').textContent = fmtINR(s.totalKeptByUs);
         document.getElementById('statCash').textContent = fmtINR(s.totalCash);
         document.getElementById('statOnline').textContent = fmtINR(s.totalOnline);
-        document.getElementById('statEmiDown').textContent = fmtINR(s.totalEmiDownPayment);
+        document.getElementById('statCredits').textContent = fmtINR(s.totalShowroomCredits);
+        document.getElementById('statRetAmt').textContent = fmtINR(s.totalReturnedAmount);
         document.getElementById('statRemShowroom').textContent = fmtINR(s.totalRemainingToShowroom);
     }
 
     async function loadStocks() {
-        const res = await fetch('/api/stock');
+        const res = await fetch('/api/stock', { credentials: 'include' });
         if (!res.ok) return;
         allStocks = await res.json();
         renderStockTable();
@@ -635,7 +645,6 @@
 
     function renderStockTable() {
         const q = document.getElementById('stockSearch').value.toLowerCase();
-        const isAdmin = currentUser && currentUser.role === 'ADMIN';
         const filtered = allStocks.filter(b =>
             (b.imeiNumber || '').toLowerCase().includes(q) ||
             (b.brand || '').toLowerCase().includes(q) ||
@@ -649,11 +658,9 @@
             if (b.status === 'SOLD') badgeClass = 'badge-sold';
             if (b.status === 'RETURNED_TO_SHOWROOM') badgeClass = 'badge-return';
 
-            const actionCol = isAdmin
-                ? `<td>${b.status === 'IN_STOCK'
-                    ? `<button class="btn btn-warning btn-sm" onclick="returnBike('${b.imeiNumber}')">Return to Showroom</button>`
-                    : '-'}</td>`
-                : '';
+            const actionCol = `<td>${b.status === 'IN_STOCK'
+                ? `<button class="btn btn-warning btn-sm" onclick="returnBike('${b.imeiNumber}')">Return to Showroom</button>`
+                : '-'}</td>`;
 
             return `<tr>
                 <td><strong>${b.imeiNumber}</strong></td>
@@ -680,6 +687,7 @@
         const res = await fetch('/api/stock', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify(payload)
         });
         const data = await res.json();
@@ -699,11 +707,12 @@
         const res = await fetch('/api/stock/' + encodeURIComponent(imei) + '/return', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify({ reason })
         });
         const data = await res.json();
         if (res.ok) {
-            showAlert('Bike marked as RETURNED_TO_SHOWROOM');
+            showAlert('Bike marked as RETURNED_TO_SHOWROOM & added to Showroom Credits!');
             refreshAll();
         } else {
             showAlert(data.error || 'Action failed', true);
@@ -750,6 +759,7 @@
         const res = await fetch('/api/sales', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify(payload)
         });
         const data = await res.json();
@@ -764,7 +774,7 @@
     });
 
     async function loadSales() {
-        const res = await fetch('/api/sales');
+        const res = await fetch('/api/sales', { credentials: 'include' });
         if (!res.ok) return;
         allSales = await res.json();
         document.getElementById('salesTableBody').innerHTML = allSales.map(s => `<tr>
@@ -784,7 +794,7 @@
         const imei = document.getElementById('trackImeiInput').value.trim();
         if (!imei) return;
         const box = document.getElementById('trackResult');
-        const res = await fetch('/api/track/' + encodeURIComponent(imei));
+        const res = await fetch('/api/track/' + encodeURIComponent(imei), { credentials: 'include' });
         const data = await res.json();
 
         box.classList.remove('hidden');
@@ -807,14 +817,14 @@
             html += `<hr style="margin:10px 0; border:none; border-top:1px solid var(--border);">
                 <p><strong>Sold To:</strong> ${sl.customerName} (${sl.customerPhone}) — ${sl.customerAddress || ''}</p>
                 <p><strong>Sale Date:</strong> ${fmtDate(sl.saleDate)} | <strong>Sold By:</strong> ${sl.soldBy}</p>
-                <p><strong>Payment Mode:</strong> ${sl.paymentMode} | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>Remaining Showroom:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
+                <p><strong>Payment Mode:</strong> ${sl.paymentMode} | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>To Showroom Credits:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
                 ${sl.emiDetails ? `<p><strong>EMI / Notes:</strong> ${sl.emiDetails}</p>` : ''}`;
         }
         box.innerHTML = html;
     }
 
     async function loadUsers() {
-        const res = await fetch('/api/users');
+        const res = await fetch('/api/users', { credentials: 'include' });
         if (!res.ok) return;
         const users = await res.json();
         document.getElementById('usersTableBody').innerHTML = users.map(u => `<tr>
@@ -841,6 +851,7 @@
         const res = await fetch('/api/users', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify(payload)
         });
         const data = await res.json();
@@ -854,7 +865,7 @@
     });
 
     async function toggleUser(id) {
-        const res = await fetch('/api/users/' + id + '/toggle', { method: 'POST' });
+        const res = await fetch('/api/users/' + id + '/toggle', { method: 'POST', credentials: 'include' });
         const data = await res.json();
         if (res.ok) {
             loadUsers();

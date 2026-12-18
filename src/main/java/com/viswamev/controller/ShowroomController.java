@@ -6,13 +6,14 @@ import com.viswamev.repository.BikeStockRepository;
 import com.viswamev.service.AuthService;
 import com.viswamev.service.ExcelExportService;
 import com.viswamev.service.ShowroomService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import jakarta.servlet.http.HttpServletRequest;
+
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +36,15 @@ public class ShowroomController {
                 "brand", "Viswam EV Bikes",
                 "summary", showroomService.getDashboardSummary()
         );
+    }
+
+    @GetMapping("/auth/me")
+    public ResponseEntity<?> me(Authentication auth) {
+        Map<String, Object> user = authService.getCurrentUser(auth);
+        if (user == null) {
+            return ResponseEntity.status(401).body(Map.of("authenticated", false));
+        }
+        return ResponseEntity.ok(user);
     }
 
     @GetMapping("/summary")
@@ -91,8 +101,6 @@ public class ShowroomController {
         }
     }
 
-
-
     @PostMapping("/auth/send-otp")
     public ResponseEntity<?> sendOtp(@RequestBody Map<String, String> body) {
         try {
@@ -111,6 +119,7 @@ public class ShowroomController {
             return ResponseEntity.status(401).body(Map.of("error", e.getMessage()));
         }
     }
+
     @GetMapping("/export/excel")
     public ResponseEntity<byte[]> exportExcel(
             @RequestParam(required = false) LocalDate from,
@@ -125,6 +134,7 @@ public class ShowroomController {
                 .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(bytes);
     }
+
     // --- STAFF & USER MANAGEMENT (ADMIN ONLY) ---
 
     @GetMapping("/users")

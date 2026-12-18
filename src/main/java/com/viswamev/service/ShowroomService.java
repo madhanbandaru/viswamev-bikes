@@ -156,6 +156,11 @@ public class ShowroomService {
         long returnedCount = allStock.stream().filter(b -> "RETURNED_TO_SHOWROOM".equals(b.getStatus())).count();
         long soldCount = allSales.size();
 
+        double totalReturnedAmount = allStock.stream()
+                .filter(b -> "RETURNED_TO_SHOWROOM".equals(b.getStatus()))
+                .mapToDouble(b -> b.getOnRoadPrice() != null ? b.getOnRoadPrice() : 0.0)
+                .sum();
+
         double totalCash = allSales.stream().mapToDouble(BikeSale::getCashAmount).sum();
         double totalOnline = allSales.stream().mapToDouble(BikeSale::getOnlineAmount).sum();
         double totalEmiDownPayment = allSales.stream()
@@ -165,11 +170,16 @@ public class ShowroomService {
         double totalKeptByUs = allSales.stream().mapToDouble(BikeSale::getAmountKeptByUs).sum();
         double totalRemainingToShowroom = allSales.stream().mapToDouble(BikeSale::getRemainingShowroomAmount).sum();
 
+        // Showroom Credits = Returned Bikes Value + EMI Remaining Amount
+        double totalShowroomCredits = totalReturnedAmount + totalRemainingToShowroom;
+
         Map<String, Object> summary = new HashMap<>();
         summary.put("totalBikesReceived", allStock.size());
         summary.put("inStockCount", inStockCount);
         summary.put("returnedCount", returnedCount);
         summary.put("soldCount", soldCount);
+        summary.put("totalReturnedAmount", totalReturnedAmount);
+        summary.put("totalShowroomCredits", totalShowroomCredits);
         summary.put("totalCash", totalCash);
         summary.put("totalOnline", totalOnline);
         summary.put("totalEmiDownPayment", totalEmiDownPayment);

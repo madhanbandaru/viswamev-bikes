@@ -26,15 +26,14 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/index.html", "/api/health", "/api/auth/send-otp", "/api/auth/verify-otp", "/api/auth/me").permitAll()
-                        // Admin-only management, export & stock returns
-                        .requestMatchers("/api/users/**", "/api/export/excel", "/api/stock/*/return").hasRole("ADMIN")
-                        // Allow both Admin & Employee to mark bikes as sold
-                        .requestMatchers("/api/stock/*/sell", "/api/bikes/*/sell").hasAnyRole("ADMIN", "EMPLOYEE")
-                        // Restrict adding, editing, or deleting stock to ADMIN only
-                        .requestMatchers(HttpMethod.POST, "/api/stock", "/api/stock/**", "/api/bikes", "/api/bikes/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/stock/**", "/api/bikes/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/stock/**", "/api/bikes/**").hasRole("ADMIN")
-                        // All other /api/** GET requests (view stock, track IMEI, stats) accessible by both
+                        // ADMIN ONLY: users, excel, summary, sales (view & record), stock add/return/edit/delete
+                        .requestMatchers("/api/users/**", "/api/export/excel", "/api/summary").hasRole("ADMIN")
+                        .requestMatchers("/api/sales", "/api/sales/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/stock", "/api/stock/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/stock/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/stock/**").hasRole("ADMIN")
+                        // Both ADMIN and EMPLOYEE can view stock and track IMEI
+                        .requestMatchers(HttpMethod.GET, "/api/stock", "/api/track/**").hasAnyRole("ADMIN", "EMPLOYEE")
                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "EMPLOYEE")
                         .anyRequest().permitAll()
                 )
