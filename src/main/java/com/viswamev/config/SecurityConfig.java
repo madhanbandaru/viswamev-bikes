@@ -36,6 +36,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/sales").hasAnyRole("ADMIN", "EMPLOYEE")
                         .requestMatchers(HttpMethod.GET, "/api/stock", "/api/track/**").hasAnyRole("ADMIN", "EMPLOYEE")
                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "EMPLOYEE")
+                        .requestMatchers(HttpMethod.GET, "/api/spare-parts").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/spare-parts").hasAnyRole("ADMIN", "EMPLOYEE")
                         .anyRequest().permitAll()
                 )
                 .logout(logout -> logout

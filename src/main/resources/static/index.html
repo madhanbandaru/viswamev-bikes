@@ -387,6 +387,88 @@
                 </form>
             </div>
 
+            <!-- SPARE PARTS ADDITION (ADMIN & EMPLOYEE - SHOWROOM OR OUTSIDE BIKE) -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Spare Parts Addition (Showroom / Outside Bike)</div>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="addSparePartRow()">+ Add Part</button>
+                </div>
+                <form id="sparePartsForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Bike IMEI Number (Optional for outside bike)</label>
+                            <input type="text" id="spImei" placeholder="Enter Bike IMEI" />
+                        </div>
+                        <div class="form-group">
+                            <label>Customer Name *</label>
+                            <input type="text" id="spCustName" placeholder="Full Name" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Customer Phone *</label>
+                            <input type="text" id="spCustPhone" placeholder="10-digit Mobile" required />
+                        </div>
+                        <div class="form-group">
+                            <label>Payment Mode *</label>
+                            <select id="spPayMode" onchange="toggleSparePayFields()" required>
+                                <option value="CASH">CASH</option>
+                                <option value="ONLINE">ONLINE</option>
+                                <option value="CASH_ONLINE">CASH + ONLINE Split</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="spSplitFields" class="form-grid hidden" style="margin-top: 8px;">
+                        <div class="form-group">
+                            <label>Cash Paid (₹) *</label>
+                            <input type="number" id="spCashAmt" step="0.01" placeholder="0" />
+                        </div>
+                        <div class="form-group">
+                            <label>Online Paid (₹) *</label>
+                            <input type="number" id="spOnlineAmt" step="0.01" placeholder="0" />
+                        </div>
+                    </div>
+
+                    <div style="margin: 12px 0;">
+                        <label style="margin-bottom: 8px;">Parts List (Add / Remove Multiple Parts) *</label>
+                        <div id="spPartsContainer">
+                            <div class="sp-part-row" style="display:grid; grid-template-columns: 2fr 1fr auto; gap:8px; margin-bottom:8px; align-items:center;">
+                                <input type="text" class="sp-part-name" placeholder="Part Name (e.g., Crash Guard, Helmet)" required />
+                                <input type="number" class="sp-part-price" step="0.01" min="0" placeholder="Price (₹)" oninput="calcSparePartsTotal()" required />
+                                <button type="button" class="btn btn-danger btn-sm" onclick="removeSparePartRow(this)">X</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-top:10px; border-top:1px solid var(--border);">
+                        <div style="font-size:15px; font-weight:700;">Total Spare Parts: <span id="spTotalDisplay" style="color:var(--primary);">₹0</span></div>
+                        <button type="submit" class="btn btn-primary">Save Spare Parts Sale</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- SPARE PARTS LEDGER (ADMIN ONLY) -->
+            <div class="card admin-only hidden">
+                <div class="card-header">
+                    <div class="card-title">Recent Spare Parts Sales</div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>IMEI</th>
+                            <th>Customer</th>
+                            <th>Parts List</th>
+                            <th>Mode</th>
+                            <th>Total</th>
+                            <th>Sold By</th>
+                        </tr>
+                        </thead>
+                        <tbody id="sparePartsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
             <!-- SALES LEDGER (ADMIN ONLY) -->
             <div class="card admin-only hidden">
                 <div class="card-header">
@@ -617,7 +699,7 @@
     async function refreshAll() {
         await loadStocks();
         if (currentUser && currentUser.role === 'ADMIN') {
-            await Promise.all([loadSummary(), loadSales(), loadUsers()]);
+            await Promise.all([loadSummary(), loadSales(), loadSpareParts(), loadUsers()]);
         }
     }
 
@@ -791,6 +873,97 @@
             <td><strong style="color:var(--primary);">${fmtINR(s.amountKeptByUs)}</strong></td>
             <td>${fmtINR(s.remainingShowroomAmount)}</td>
             <td>${s.soldBy || '-'}</td>
+        </tr>`).join('');
+    }
+
+    function addSparePartRow() {
+        const container = document.getElementById('spPartsContainer');
+        const row = document.createElement('div');
+        row.className = 'sp-part-row';
+        row.style.cssText = 'display:grid; grid-template-columns: 2fr 1fr auto; gap:8px; margin-bottom:8px; align-items:center;';
+        row.innerHTML = `
+            <input type="text" class="sp-part-name" placeholder="Part Name" required />
+            <input type="number" class="sp-part-price" step="0.01" min="0" placeholder="Price (₹)" oninput="calcSparePartsTotal()" required />
+            <button type="button" class="btn btn-danger btn-sm" onclick="removeSparePartRow(this)">X</button>
+        `;
+        container.appendChild(row);
+    }
+
+    function removeSparePartRow(btn) {
+        const container = document.getElementById('spPartsContainer');
+        if (container.children.length > 1) {
+            btn.parentElement.remove();
+            calcSparePartsTotal();
+        }
+    }
+
+    function calcSparePartsTotal() {
+        let total = 0;
+        document.querySelectorAll('.sp-part-price').forEach(inp => { total += Number(inp.value || 0); });
+        document.getElementById('spTotalDisplay').textContent = fmtINR(total);
+        return total;
+    }
+
+    function toggleSparePayFields() {
+        const mode = document.getElementById('spPayMode').value;
+        document.getElementById('spSplitFields').classList.toggle('hidden', mode !== 'CASH_ONLINE');
+    }
+
+    document.getElementById('sparePartsForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const parts = [];
+        document.querySelectorAll('#spPartsContainer .sp-part-row').forEach(row => {
+            const name = row.querySelector('.sp-part-name').value.trim();
+            const price = Number(row.querySelector('.sp-part-price').value || 0);
+            if (name) parts.push(`${name} (₹${price})`);
+        });
+        const total = calcSparePartsTotal();
+        const payload = {
+            imeiNumber: document.getElementById('spImei').value.trim(),
+            customerName: document.getElementById('spCustName').value.trim(),
+            customerPhone: document.getElementById('spCustPhone').value.trim(),
+            partsSummary: parts.join(', '),
+            totalAmount: total,
+            paymentMode: document.getElementById('spPayMode').value,
+            cashAmount: document.getElementById('spCashAmt').value || 0,
+            onlineAmount: document.getElementById('spOnlineAmt').value || 0
+        };
+        const res = await fetch('/api/spare-parts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showAlert('Spare parts sale saved successfully!');
+            e.target.reset();
+            document.getElementById('spPartsContainer').innerHTML = `
+                <div class="sp-part-row" style="display:grid; grid-template-columns: 2fr 1fr auto; gap:8px; margin-bottom:8px; align-items:center;">
+                    <input type="text" class="sp-part-name" placeholder="Part Name (e.g., Crash Guard, Helmet)" required />
+                    <input type="number" class="sp-part-price" step="0.01" min="0" placeholder="Price (₹)" oninput="calcSparePartsTotal()" required />
+                    <button type="button" class="btn btn-danger btn-sm" onclick="removeSparePartRow(this)">X</button>
+                </div>`;
+            calcSparePartsTotal();
+            toggleSparePayFields();
+            if (currentUser && currentUser.role === 'ADMIN') loadSpareParts();
+        } else {
+            showAlert(data.error || 'Failed to save spare parts', true);
+        }
+    });
+
+    async function loadSpareParts() {
+        const res = await fetch('/api/spare-parts', { credentials: 'include' });
+        if (!res.ok) return;
+        const list = await res.json();
+        document.getElementById('sparePartsTableBody').innerHTML = list.map(sp => `<tr>
+            <td>${fmtDate(sp.saleDate)}</td>
+            <td><strong>${sp.imeiNumber || 'Outside Bike'}</strong></td>
+            <td>${sp.customerName}<br><small style="color:#64748b;">${sp.customerPhone}</small></td>
+            <td>${sp.partsSummary}</td>
+            <td><span class="badge badge-sold">${sp.paymentMode}</span></td>
+            <td><strong style="color:var(--primary);">${fmtINR(sp.totalAmount)}</strong></td>
+            <td>${sp.soldBy || '-'}</td>
         </tr>`).join('');
     }
 

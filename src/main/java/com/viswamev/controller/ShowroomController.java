@@ -3,6 +3,7 @@ package com.viswamev.controller;
 import com.viswamev.model.BikeStock;
 import com.viswamev.repository.BikeSaleRepository;
 import com.viswamev.repository.BikeStockRepository;
+import com.viswamev.repository.SparePartSaleRepository;
 import com.viswamev.service.AuthService;
 import com.viswamev.service.ExcelExportService;
 import com.viswamev.service.ShowroomService;
@@ -28,6 +29,7 @@ public class ShowroomController {
     private final BikeSaleRepository saleRepo;
     private final AuthService authService;
     private final ExcelExportService excelService;
+    private final SparePartSaleRepository sparePartRepo;
 
     @GetMapping("/health")
     public Map<String, Object> health() {
@@ -157,6 +159,52 @@ public class ShowroomController {
         try {
             boolean active = authService.toggleUserStatus(id, auth.getName());
             return ResponseEntity.ok(Map.of("active", active));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+    // --- SPARE PARTS SALES ---
+    @GetMapping("/spare-parts")
+    public List<com.viswamev.model.SparePartSale> allSpareParts() {
+        return sparePartRepo.findAllByOrderBySaleDateDesc();
+    }
+
+    @PostMapping("/spare-parts")
+    public ResponseEntity<?> recordSpareParts(@RequestBody Map<String, Object> payload, Authentication auth) {
+        try {
+            com.viswamev.model.SparePartSale sp = new com.viswamev.model.SparePartSale();
+            sp.setImeiNumber(String.valueOf(payload.getOrDefault("imeiNumber", "")).trim());
+            sp.setCustomerName(String.valueOf(payload.getOrDefault("customerName", "")).trim());
+            sp.setCustomerPhone(String.valueOf(payload.getOrDefault("customerPhone", "")).trim());
+            sp.setPartsSummary(String.valueOf(payload.getOrDefault("partsSummary", "")).trim());
+
+            double total = Double.parseDouble(String.valueOf(payload.getOrDefault("totalAmount", "0")));
+            String mode = String.valueOf(payload.getOrDefault("paymentMode", "CASH")).trim().toUpperCase();
+            double cashAmt = 0.0;
+            double onlineAmt = 0.0;
+
+            if ("CASH".equals(mode)) {
+                cashAmt = total;
+            } else if ("ONLINE".equals(mode)) {
+                onlineAmt = total;
+            } else if ("CASH_ONLINE".equals(mode)) {
+                cashAmt = Double.parseDouble(String.valueOf(payload.getOrDefault("cashAmount", "0")));
+                onlineAmt = Double.parseDouble(String.valueOf(payload.getOrDefault("onlineAmount", "0")));
+                if (Math.abs((cashAmt + onlineAmt) - total) > 0.5) {
+                    return ResponseEntity.badRequest().body(Map.of(
+                            "error", "Cash (₹" + cashAmt + ") + Online (₹" + onlineAmt + ") must equal Total (₹" + total + ")"
+                    ));
+                }
+            }
+
+            sp.setTotalAmount(total);
+            sp.setPaymentMode(mode);
+            sp.setCashAmount(cashAmt);
+            sp.setOnlineAmount(onlineAmt);
+            sp.setSoldBy(auth != null ? auth.getName() : "system");
+            sp.setSaleDate(java.time.LocalDateTime.now());
+
+            return ResponseEntity.ok(sparePartRepo.save(sp));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
