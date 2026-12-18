@@ -171,8 +171,18 @@ public class ShowroomService {
                 .sum();
         double totalKeptByUs = allSales.stream().mapToDouble(BikeSale::getAmountKeptByUs).sum();
         double totalRemainingToShowroom = allSales.stream().mapToDouble(BikeSale::getRemainingShowroomAmount).sum();
-        double totalShowroomCredits = (totalReturnedAmount + totalRemainingToShowroom + totalAdminDeposits) - totalUsedFromShowroom;
 
+        // Missing variable declarations added here
+        double totalAdminDeposits = depositRepo.findAll().stream()
+                .mapToDouble(d -> d.getAmount() != null ? d.getAmount() : 0.0)
+                .sum();
+
+        double totalUsedFromShowroom = allStock.stream()
+                .filter(b -> "SHOWROOM_MONEY".equalsIgnoreCase(b.getPurchaseSource()))
+                .mapToDouble(b -> b.getOnRoadPrice() != null ? b.getOnRoadPrice() : 0.0)
+                .sum();
+
+        double totalShowroomCredits = (totalReturnedAmount + totalRemainingToShowroom + totalAdminDeposits) - totalUsedFromShowroom;
 
         Map<String, Object> summary = new HashMap<>();
         summary.put("totalBikesReceived", allStock.size());
