@@ -244,9 +244,9 @@
                 <div class="stat-sub">Cash: <span id="statCash">₹0</span> | Online: <span id="statOnline">₹0</span></div>
             </div>
             <div class="stat-card">
-                <div class="stat-label">Showroom Credits (Return + EMI)</div>
+                <div class="stat-label">Showroom Credits (Net)</div>
                 <div class="stat-value" id="statCredits">₹0</div>
-                <div class="stat-sub" style="color: var(--info);">Return: <span id="statRetAmt">₹0</span> | EMI: <span id="statRemShowroom">₹0</span></div>
+                <div class="stat-sub" style="color: var(--info);">Return: <span id="statRetAmt">₹0</span> | EMI: <span id="statRemShowroom">₹0</span> | Deposit: <span id="statDepAmt">₹0</span></div>
             </div>
         </div>
 
@@ -285,8 +285,42 @@
                         <label>On-Road Price (₹) *</label>
                         <input type="number" id="stPrice" step="0.01" placeholder="125000" required />
                     </div>
+                    <div class="form-group">
+                        <label>Purchase Payment Source *</label>
+                        <select id="stPurchaseSource" required>
+                            <option value="ADMIN_CASH">Admin Own Cash / Bank</option>
+                            <option value="SHOWROOM_MONEY">Showroom Credits (Deducts Balance)</option>
+                        </select>
+                    </div>
                     <div class="form-group" style="display:flex; align-items:flex-end;">
                         <button type="submit" class="btn btn-primary w-100">+ Add to Stock</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- ADD MONEY TO SHOWROOM (ADMIN DEPOSIT) -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Add Money to Showroom (Admin Deposit)</div>
+                </div>
+                <form id="showroomDepositForm" class="form-grid">
+                    <div class="form-group">
+                        <label>Amount (₹) *</label>
+                        <input type="number" id="depAmount" step="0.01" min="1" placeholder="e.g., 50000" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Payment Mode *</label>
+                        <select id="depMode">
+                            <option value="BANK_TRANSFER">Bank Transfer / UPI</option>
+                            <option value="CASH">Cash</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <input type="text" id="depNotes" placeholder="e.g., Advance for next batch" />
+                    </div>
+                    <div class="form-group" style="display:flex; align-items:flex-end;">
+                        <button type="submit" class="btn btn-primary w-100">+ Add to Showroom Balance</button>
                     </div>
                 </form>
             </div>
@@ -304,6 +338,7 @@
                             <th>Bike</th>
                             <th>Color</th>
                             <th>On-Road Price</th>
+                            <th>Purchase Source</th>
                             <th>Status</th>
                             <th>Added By</th>
                             <th>Stock-In Date</th>
@@ -717,6 +752,7 @@
         document.getElementById('statCredits').textContent = fmtINR(s.totalShowroomCredits);
         document.getElementById('statRetAmt').textContent = fmtINR(s.totalReturnedAmount);
         document.getElementById('statRemShowroom').textContent = fmtINR(s.totalRemainingToShowroom);
+        document.getElementById('statDepAmt').textContent = fmtINR(s.totalAdminDeposits);
     }
 
     async function loadStocks() {
@@ -744,6 +780,7 @@
             if (b.status === 'SOLD') badgeClass = 'badge-sold';
             if (b.status === 'RETURNED_TO_SHOWROOM') badgeClass = 'badge-return';
 
+            const srcLabel = b.purchaseSource === 'SHOWROOM_MONEY' ? 'Showroom Credits' : 'Admin Cash/Bank';
             const actionCol = `<td>${b.status === 'IN_STOCK'
                 ? `<button class="btn btn-warning btn-sm" onclick="returnBike('${b.imeiNumber}')">Return to Showroom</button>`
                 : '-'}</td>`;
@@ -753,6 +790,7 @@
                 <td>${b.brand} ${b.modelName}</td>
                 <td>${b.color || '-'}</td>
                 <td><strong>${fmtINR(b.onRoadPrice)}</strong></td>
+                <td><span class="badge ${b.purchaseSource === 'SHOWROOM_MONEY' ? 'badge-return' : 'badge-stock'}">${srcLabel}</span></td>
                 <td><span class="badge ${badgeClass}">${b.status}</span></td>
                 <td>${b.addedBy || '-'}</td>
                 <td>${fmtDate(b.stockInDate)}</td>
@@ -768,7 +806,8 @@
             brand: document.getElementById('stBrand').value,
             modelName: document.getElementById('stModel').value,
             color: document.getElementById('stColor').value,
-            onRoadPrice: parseFloat(document.getElementById('stPrice').value)
+            onRoadPrice: parseFloat(document.getElementById('stPrice').value),
+            purchaseSource: document.getElementById('stPurchaseSource').value
         };
         const res = await fetch('/api/stock', {
             method: 'POST',
@@ -783,6 +822,29 @@
             refreshAll();
         } else {
             showAlert(data.error || 'Failed to add stock', true);
+        }
+    });
+
+    document.getElementById('showroomDepositForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            amount: parseFloat(document.getElementById('depAmount').value),
+            paymentMode: document.getElementById('depMode').value,
+            notes: document.getElementById('depNotes').value.trim()
+        };
+        const res = await fetch('/api/showroom/deposits', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showAlert('Added ' + fmtINR(data.amount) + ' to Showroom Balance!');
+            e.target.reset();
+            refreshAll();
+        } else {
+            showAlert(data.error || 'Failed to add money', true);
         }
     });
 
@@ -893,8 +955,12 @@
         const container = document.getElementById('spPartsContainer');
         if (container.children.length > 1) {
             btn.parentElement.remove();
-            calcSparePartsTotal();
+        } else {
+            const row = btn.parentElement;
+            row.querySelector('.sp-part-name').value = '';
+            row.querySelector('.sp-part-price').value = '';
         }
+        calcSparePartsTotal();
     }
 
     function calcSparePartsTotal() {

@@ -4,6 +4,7 @@ import com.viswamev.model.BikeSale;
 import com.viswamev.model.BikeStock;
 import com.viswamev.repository.BikeSaleRepository;
 import com.viswamev.repository.BikeStockRepository;
+import com.viswamev.repository.ShowroomCreditDepositRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,7 @@ public class ShowroomService {
 
     private final BikeStockRepository stockRepo;
     private final BikeSaleRepository saleRepo;
+    private final ShowroomCreditDepositRepository depositRepo;
 
     public BikeStock addStockIn(BikeStock bike) {
         String cleanImei = bike.getImeiNumber() != null ? bike.getImeiNumber().trim() : "";
@@ -169,9 +171,8 @@ public class ShowroomService {
                 .sum();
         double totalKeptByUs = allSales.stream().mapToDouble(BikeSale::getAmountKeptByUs).sum();
         double totalRemainingToShowroom = allSales.stream().mapToDouble(BikeSale::getRemainingShowroomAmount).sum();
+        double totalShowroomCredits = (totalReturnedAmount + totalRemainingToShowroom + totalAdminDeposits) - totalUsedFromShowroom;
 
-        // Showroom Credits = Returned Bikes Value + EMI Remaining Amount
-        double totalShowroomCredits = totalReturnedAmount + totalRemainingToShowroom;
 
         Map<String, Object> summary = new HashMap<>();
         summary.put("totalBikesReceived", allStock.size());
@@ -185,6 +186,8 @@ public class ShowroomService {
         summary.put("totalEmiDownPayment", totalEmiDownPayment);
         summary.put("totalKeptByUs", totalKeptByUs);
         summary.put("totalRemainingToShowroom", totalRemainingToShowroom);
+        summary.put("totalAdminDeposits", totalAdminDeposits);
+        summary.put("totalUsedFromShowroom", totalUsedFromShowroom);
         return summary;
     }
 }
