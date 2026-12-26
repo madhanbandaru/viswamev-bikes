@@ -81,7 +81,9 @@ public class ExcelExportService {
                     .count();
             long soldCount = filteredSales.size();
 
-            double totalSalesValue = filteredSales.stream().mapToDouble(BikeSale::getTotalAmount).sum();
+            double totalSalesValue = filteredSales.stream()
+                    .mapToDouble(s -> s.getSellingPrice() > 0 ? s.getSellingPrice() : s.getTotalAmount())
+                    .sum();
             double totalCash = filteredSales.stream().mapToDouble(BikeSale::getCashAmount).sum();
             double totalOnline = filteredSales.stream().mapToDouble(BikeSale::getOnlineAmount).sum();
             double totalEmiDown = filteredSales.stream()
@@ -96,7 +98,7 @@ public class ExcelExportService {
                     {"Bikes Received (Stock-In)", stockInCount, false},
                     {"Bikes Sold", soldCount, false},
                     {"Bikes Returned to Showroom", returnedCount, false},
-                    {"Total On-Road Sales Value", totalSalesValue, true},
+                    {"Total Selling Price Value", totalSalesValue, true},
                     {"Cash Collected", totalCash, true},
                     {"Online Collected", totalOnline, true},
                     {"EMI Down Payments Collected", totalEmiDown, true},
@@ -152,7 +154,7 @@ public class ExcelExportService {
                 r.createCell(3).setCellValue(nvl(st.getColor()));
 
                 Cell priceCell = r.createCell(4);
-                priceCell.setCellValue(st.getOnRoadPrice());
+                priceCell.setCellValue(st.getOnRoadPrice() != null ? st.getOnRoadPrice() : 0.0);
                 priceCell.setCellStyle(currencyStyle);
 
                 r.createCell(5).setCellValue(nvl(st.getStatus()));
@@ -167,7 +169,7 @@ public class ExcelExportService {
             Sheet saleSheet = wb.createSheet("3. Sales Ledger");
             String[] saleCols = {
                     "Sale Date", "IMEI Number", "Brand & Model", "Customer Name", "Phone", "Address",
-                    "Payment Mode", "Total Price", "Cash Paid", "Online Paid", "EMI Down Payment",
+                    "Payment Mode", "On-Road Price", "Selling Price", "Cash Paid", "Online Paid", "EMI Down Payment",
                     "Kept By Us", "Remaining To Showroom", "EMI / Finance Notes", "Sold By"
             };
             Row slh = saleSheet.createRow(0);
@@ -179,6 +181,7 @@ public class ExcelExportService {
             for (BikeSale sl : filteredSales) {
                 Row r = saleSheet.createRow(slIdx++);
                 double emiDp = "EMI".equals(sl.getPaymentMode()) ? sl.getAmountKeptByUs() : 0.0;
+                double actualSelling = sl.getSellingPrice() > 0 ? sl.getSellingPrice() : sl.getTotalAmount();
 
                 r.createCell(0).setCellValue(sl.getSaleDate() != null ? sl.getSaleDate().format(DT_FMT) : "-");
                 r.createCell(1).setCellValue(nvl(sl.getImeiNumber()));
@@ -188,26 +191,27 @@ public class ExcelExportService {
                 r.createCell(5).setCellValue(nvl(sl.getCustomerAddress()));
                 r.createCell(6).setCellValue(nvl(sl.getPaymentMode()));
 
-                setMoneyCell(r, 7, sl.getTotalAmount(), currencyStyle);
-                setMoneyCell(r, 8, sl.getCashAmount(), currencyStyle);
-                setMoneyCell(r, 9, sl.getOnlineAmount(), currencyStyle);
-                setMoneyCell(r, 10, emiDp, currencyStyle);
-                setMoneyCell(r, 11, sl.getAmountKeptByUs(), boldCurrencyStyle);
-                setMoneyCell(r, 12, sl.getRemainingShowroomAmount(), currencyStyle);
+                setMoneyCell(r, 7, sl.getOnRoadPrice(), currencyStyle);
+                setMoneyCell(r, 8, actualSelling, boldCurrencyStyle);
+                setMoneyCell(r, 9, sl.getCashAmount(), currencyStyle);
+                setMoneyCell(r, 10, sl.getOnlineAmount(), currencyStyle);
+                setMoneyCell(r, 11, emiDp, currencyStyle);
+                setMoneyCell(r, 12, sl.getAmountKeptByUs(), boldCurrencyStyle);
+                setMoneyCell(r, 13, sl.getRemainingShowroomAmount(), currencyStyle);
 
-                r.createCell(13).setCellValue(nvl(sl.getEmiDetails()));
-                r.createCell(14).setCellValue(nvl(sl.getSoldBy()));
+                r.createCell(14).setCellValue(nvl(sl.getEmiDetails()));
+                r.createCell(15).setCellValue(nvl(sl.getSoldBy()));
             }
 
             if (!filteredSales.isEmpty()) {
                 Row totRow = saleSheet.createRow(slIdx + 1);
-                createStyledCell(totRow, 6, "TOTALS:", boldStyle);
-                setMoneyCell(totRow, 7, totalSalesValue, boldCurrencyStyle);
-                setMoneyCell(totRow, 8, totalCash, boldCurrencyStyle);
-                setMoneyCell(totRow, 9, totalOnline, boldCurrencyStyle);
-                setMoneyCell(totRow, 10, totalEmiDown, boldCurrencyStyle);
-                setMoneyCell(totRow, 11, totalKeptByUs, boldCurrencyStyle);
-                setMoneyCell(totRow, 12, totalRemainingShowroom, boldCurrencyStyle);
+                createStyledCell(totRow, 7, "TOTALS:", boldStyle);
+                setMoneyCell(totRow, 8, totalSalesValue, boldCurrencyStyle);
+                setMoneyCell(totRow, 9, totalCash, boldCurrencyStyle);
+                setMoneyCell(totRow, 10, totalOnline, boldCurrencyStyle);
+                setMoneyCell(totRow, 11, totalEmiDown, boldCurrencyStyle);
+                setMoneyCell(totRow, 12, totalKeptByUs, boldCurrencyStyle);
+                setMoneyCell(totRow, 13, totalRemainingShowroom, boldCurrencyStyle);
             }
 
             for (int i = 0; i < saleCols.length; i++) saleSheet.autoSizeColumn(i);

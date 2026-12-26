@@ -73,7 +73,13 @@ public class ShowroomService {
         String mode = payload.get("paymentMode").toString().trim().toUpperCase();
         String soldBy = payload.getOrDefault("soldBy", "system").toString();
 
-        double total = stock.getOnRoadPrice();
+        // Strictly use Selling Price for all sale calculations (ignore On-Road Price)
+        double sellingPrice = parseDouble(payload.get("sellingPrice"));
+        if (sellingPrice <= 0) {
+            throw new IllegalArgumentException("Please enter a valid Selling Price greater than ₹0");
+        }
+
+        double total = sellingPrice;
         double cashAmt = 0.0;
         double onlineAmt = 0.0;
         double keptByUs = 0.0;
@@ -84,7 +90,7 @@ public class ShowroomService {
             case "EMI" -> {
                 double downPayment = parseDouble(payload.get("downPayment"));
                 if (downPayment < 0 || downPayment > total) {
-                    throw new IllegalArgumentException("Down payment must be between ₹0 and ₹" + total);
+                    throw new IllegalArgumentException("Down payment must be between ₹0 and Selling Price (₹" + total + ")");
                 }
                 keptByUs = downPayment;
                 remainingShowroom = total - downPayment;
@@ -104,7 +110,7 @@ public class ShowroomService {
                 cashAmt = parseDouble(payload.get("cashAmount"));
                 onlineAmt = parseDouble(payload.get("onlineAmount"));
                 if (Math.abs((cashAmt + onlineAmt) - total) > 0.5) {
-                    throw new IllegalArgumentException("Cash (₹" + cashAmt + ") + Online (₹" + onlineAmt + ") must equal Total Price (₹" + total + ")");
+                    throw new IllegalArgumentException("Cash (₹" + cashAmt + ") + Online (₹" + onlineAmt + ") must equal Selling Price (₹" + total + ")");
                 }
                 keptByUs = total;
                 remainingShowroom = 0.0;
@@ -124,7 +130,9 @@ public class ShowroomService {
         sale.setCustomerName(customerName);
         sale.setCustomerPhone(customerPhone);
         sale.setCustomerAddress(customerAddress);
-        sale.setTotalAmount(total);
+        sale.setOnRoadPrice(stock.getOnRoadPrice() != null ? stock.getOnRoadPrice() : 0.0);
+        sale.setSellingPrice(sellingPrice);
+        sale.setTotalAmount(sellingPrice);
         sale.setPaymentMode(mode);
         sale.setCashAmount(cashAmt);
         sale.setOnlineAmount(onlineAmt);
@@ -195,7 +203,6 @@ public class ShowroomService {
         double totalKeptByUs = allSales.stream().mapToDouble(BikeSale::getAmountKeptByUs).sum();
         double totalRemainingToShowroom = allSales.stream().mapToDouble(BikeSale::getRemainingShowroomAmount).sum();
 
-        // Missing variable declarations added here
         double totalAdminDeposits = depositRepo.findAll().stream()
                 .mapToDouble(d -> d.getAmount() != null ? d.getAmount() : 0.0)
                 .sum();
@@ -206,11 +213,11 @@ public class ShowroomService {
                 .sum();
 
         double totalShowroomCredits = (totalReturnedAmount + totalRemainingToShowroom + totalAdminDeposits) - totalUsedFromShowroom;
+
         List<SparePartSale> allSpareParts = sparePartRepo.findAll();
         double totalSparePartsSales = allSpareParts.stream().mapToDouble(SparePartSale::getTotalAmount).sum();
         double totalSparePartsCash = allSpareParts.stream().mapToDouble(SparePartSale::getCashAmount).sum();
         double totalSparePartsOnline = allSpareParts.stream().mapToDouble(SparePartSale::getOnlineAmount).sum();
-
 
         Map<String, Object> summary = new HashMap<>();
         summary.put("totalBikesReceived", allStock.size());

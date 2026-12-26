@@ -259,7 +259,7 @@
         <div class="tabs">
             <button id="stockTabBtn" class="tab-btn active admin-only hidden" onclick="switchTab('stockTab', this)">Stock & Stock-In</button>
             <button id="saleTabBtn" class="tab-btn" onclick="switchTab('saleTab', this)">Record Sale</button>
-
+            <button id="trackTabBtn" class="tab-btn" onclick="switchTab('trackTab', this)">Track IMEI / Phone</button>
             <button id="usersTabBtn" class="tab-btn admin-only hidden" onclick="switchTab('usersTab', this)">Staff & Users</button>
         </div>
 
@@ -371,8 +371,12 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>Total On-Road Price (₹)</label>
-                            <input type="text" id="saleTotalDisplay" readonly style="background:#f8fafc; font-weight:700;" value="₹0" />
+                            <label>On-Road Price (₹) [Reference Only]</label>
+                            <input type="text" id="saleTotalDisplay" readonly style="background:#f8fafc; font-weight:700; color:#64748b;" value="₹0" />
+                        </div>
+                        <div class="form-group">
+                            <label>Selling Price (₹) *</label>
+                            <input type="number" id="saleSellingPrice" step="0.01" min="1" placeholder="Enter final selling price" required />
                         </div>
                         <div class="form-group">
                             <label>Customer Name *</label>
@@ -538,7 +542,8 @@
                             <th>Bike</th>
                             <th>Customer</th>
                             <th>Mode</th>
-                            <th>Total</th>
+                            <th>On-Road Price</th>
+                            <th>Selling Price</th>
                             <th>Kept By Us</th>
                             <th>To Showroom Credits</th>
                             <th>Sold By</th>
@@ -897,7 +902,7 @@
         const inStock = allStocks.filter(b => b.status === 'IN_STOCK');
         sel.innerHTML = '<option value="">-- Select In-Stock Bike (' + inStock.length + ' available) --</option>' +
             inStock.map(b => `<option value="${b.imeiNumber}" data-price="${b.onRoadPrice}">
-                ${b.imeiNumber} — ${b.brand} ${b.modelName} (${b.color || 'Std'}) — ${fmtINR(b.onRoadPrice)}
+                ${b.imeiNumber} — ${b.brand} ${b.modelName} (${b.color || 'Std'}) — On-Road: ${fmtINR(b.onRoadPrice)}
             </option>`).join('');
         onSaleBikeChange();
     }
@@ -907,6 +912,7 @@
         const opt = sel.options[sel.selectedIndex];
         const price = opt ? opt.getAttribute('data-price') : 0;
         document.getElementById('saleTotalDisplay').value = fmtINR(price || 0);
+        document.getElementById('saleSellingPrice').value = '';
     }
 
     function togglePaymentFields() {
@@ -919,6 +925,7 @@
         e.preventDefault();
         const payload = {
             imeiNumber: document.getElementById('saleImeiSelect').value,
+            sellingPrice: parseFloat(document.getElementById('saleSellingPrice').value),
             customerName: document.getElementById('saleCustName').value,
             customerPhone: document.getElementById('saleCustPhone').value,
             customerAddress: document.getElementById('saleCustAddr').value,
@@ -956,7 +963,8 @@
             <td>${s.bikeBrand} ${s.bikeModel}</td>
             <td>${s.customerName}<br><small style="color:#64748b;">${s.customerPhone}</small></td>
             <td><span class="badge badge-sold">${s.paymentMode}</span></td>
-            <td>${fmtINR(s.totalAmount)}</td>
+            <td><span style="color:#64748b;">${fmtINR(s.onRoadPrice)}</span></td>
+            <td><strong>${fmtINR(s.sellingPrice || s.totalAmount)}</strong></td>
             <td><strong style="color:var(--primary);">${fmtINR(s.amountKeptByUs)}</strong></td>
             <td>${fmtINR(s.remainingShowroomAmount)}</td>
             <td>${s.soldBy || '-'}</td>
@@ -1129,6 +1137,7 @@
                 html += `<hr style="margin:10px 0; border:none; border-top:1px solid var(--border);">
                     <p><strong>Sold To:</strong> ${sl.customerName} (${sl.customerPhone}) — ${sl.customerAddress || ''}</p>
                     <p><strong>Sale Date:</strong> ${fmtDate(sl.saleDate)} | <strong>Sold By:</strong> ${sl.soldBy}</p>
+                    <p><strong>On-Road Price:</strong> ${fmtINR(sl.onRoadPrice)} | <strong>Selling Price:</strong> <strong>${fmtINR(sl.sellingPrice || sl.totalAmount)}</strong></p>
                     <p><strong>Payment Mode:</strong> ${sl.paymentMode} | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>To Showroom Credits:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
                     ${sl.emiDetails ? `<p><strong>EMI / Notes:</strong> ${sl.emiDetails}</p>` : ''}`;
             }
@@ -1141,7 +1150,8 @@
                 html += `<div style="padding:10px; border:1px solid var(--border); border-radius:8px; background:#fff; margin-bottom:8px;">
                     <p><strong>${sl.bikeBrand} ${sl.bikeModel}</strong> (${sl.bikeColor || 'Std'}) — IMEI: <strong>${sl.imeiNumber}</strong></p>
                     <p><strong>Customer:</strong> ${sl.customerName} (${sl.customerPhone}) — ${sl.customerAddress || ''}</p>
-                    <p><strong>Date:</strong> ${fmtDate(sl.saleDate)} | <strong>Mode:</strong> ${sl.paymentMode} | <strong>Total:</strong> ${fmtINR(sl.totalAmount)} | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>To Showroom Credits:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
+                    <p><strong>Date:</strong> ${fmtDate(sl.saleDate)} | <strong>Mode:</strong> ${sl.paymentMode}</p>
+                    <p><strong>On-Road Price:</strong> ${fmtINR(sl.onRoadPrice)} | <strong>Selling Price:</strong> <strong>${fmtINR(sl.sellingPrice || sl.totalAmount)}</strong> | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>To Showroom Credits:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
                     ${sl.emiDetails ? `<p><strong>EMI / Notes:</strong> ${sl.emiDetails}</p>` : ''}
                 </div>`;
             });
