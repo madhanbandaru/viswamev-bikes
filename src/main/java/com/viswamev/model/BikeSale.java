@@ -23,11 +23,11 @@ public class BikeSale {
     private String customerPhone;
     private String customerAddress;
 
-    private String paymentMode; // EMI, ONLINE, CASH, CASH_ONLINE
+    private String paymentMode;
 
-    private double onRoadPrice;   // Reference only (calculations lo vaadamu)
-    private double sellingPrice;  // Actual deal price (strictly deeni meede calculations)
-    private double totalAmount;   // Synced with sellingPrice
+    private Double onRoadPrice;
+    private Double sellingPrice;
+    private double totalAmount;
     private double cashAmount;
     private double onlineAmount;
     private double amountKeptByUs;

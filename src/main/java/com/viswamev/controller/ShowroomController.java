@@ -57,8 +57,16 @@ public class ShowroomController {
     }
 
     @GetMapping("/stock")
-    public List<BikeStock> allStock() {
-        return stockRepo.findAllByOrderByStockInDateDesc();
+    public List<BikeStock> allStock(Authentication auth) {
+        List<BikeStock> list = stockRepo.findAllByOrderByStockInDateDesc();
+        boolean isAdmin = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+
+        if (!isAdmin) {
+            // Hide onRoadPrice from EMPLOYEE role
+            list.forEach(b -> b.setOnRoadPrice(null));
+        }
+        return list;
     }
 
     @PostMapping("/stock")
@@ -211,7 +219,7 @@ public class ShowroomController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
-    } // <-- recordSpareParts method closed properly here
+    }
 
     // --- SHOWROOM MONEY DEPOSITS (ADMIN ONLY) ---
     @GetMapping("/showroom/deposits")

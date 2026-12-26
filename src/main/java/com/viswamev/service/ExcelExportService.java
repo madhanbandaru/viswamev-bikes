@@ -82,7 +82,7 @@ public class ExcelExportService {
             long soldCount = filteredSales.size();
 
             double totalSalesValue = filteredSales.stream()
-                    .mapToDouble(s -> s.getSellingPrice() > 0 ? s.getSellingPrice() : s.getTotalAmount())
+                    .mapToDouble(s -> (s.getSellingPrice() != null && s.getSellingPrice() > 0) ? s.getSellingPrice() : s.getTotalAmount())
                     .sum();
             double totalCash = filteredSales.stream().mapToDouble(BikeSale::getCashAmount).sum();
             double totalOnline = filteredSales.stream().mapToDouble(BikeSale::getOnlineAmount).sum();
@@ -181,7 +181,8 @@ public class ExcelExportService {
             for (BikeSale sl : filteredSales) {
                 Row r = saleSheet.createRow(slIdx++);
                 double emiDp = "EMI".equals(sl.getPaymentMode()) ? sl.getAmountKeptByUs() : 0.0;
-                double actualSelling = sl.getSellingPrice() > 0 ? sl.getSellingPrice() : sl.getTotalAmount();
+                double onRoad = sl.getOnRoadPrice() != null ? sl.getOnRoadPrice() : 0.0;
+                double actualSelling = (sl.getSellingPrice() != null && sl.getSellingPrice() > 0) ? sl.getSellingPrice() : sl.getTotalAmount();
 
                 r.createCell(0).setCellValue(sl.getSaleDate() != null ? sl.getSaleDate().format(DT_FMT) : "-");
                 r.createCell(1).setCellValue(nvl(sl.getImeiNumber()));
@@ -191,7 +192,7 @@ public class ExcelExportService {
                 r.createCell(5).setCellValue(nvl(sl.getCustomerAddress()));
                 r.createCell(6).setCellValue(nvl(sl.getPaymentMode()));
 
-                setMoneyCell(r, 7, sl.getOnRoadPrice(), currencyStyle);
+                setMoneyCell(r, 7, onRoad, currencyStyle);
                 setMoneyCell(r, 8, actualSelling, boldCurrencyStyle);
                 setMoneyCell(r, 9, sl.getCashAmount(), currencyStyle);
                 setMoneyCell(r, 10, sl.getOnlineAmount(), currencyStyle);
