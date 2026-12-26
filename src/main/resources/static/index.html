@@ -315,15 +315,15 @@
                 </form>
             </div>
 
-            <!-- ADD MONEY TO SHOWROOM (ADMIN DEPOSIT) -->
+            <!-- ADD MONEY TO SHOWROOM (ADMIN DEPOSIT - SUPPORTS + AND -) -->
             <div class="card">
                 <div class="card-header">
                     <div class="card-title">Add Money to Showroom (Admin Deposit)</div>
                 </div>
                 <form id="showroomDepositForm" class="form-grid">
                     <div class="form-group">
-                        <label>Amount (₹) *</label>
-                        <input type="number" id="depAmount" step="0.01" min="1" placeholder="e.g., 50000" required />
+                        <label>Amount (₹) * <small style="color:var(--muted); font-weight:400;">(Use - for deduction)</small></label>
+                        <input type="number" id="depAmount" step="0.01" placeholder="e.g., 50000 or -10000" required />
                     </div>
                     <div class="form-group">
                         <label>Payment Mode *</label>
@@ -337,7 +337,7 @@
                         <input type="text" id="depNotes" placeholder="e.g., Advance for next batch" />
                     </div>
                     <div class="form-group" style="display:flex; align-items:flex-end;">
-                        <button type="submit" class="btn btn-primary w-100">+ Add to Showroom Balance</button>
+                        <button type="submit" class="btn btn-primary w-100">+ Update Showroom Balance</button>
                     </div>
                 </form>
             </div>
@@ -573,8 +573,8 @@
             </div>
         </div>
 
-        <!-- TAB 3: TRACK IMEI / PHONE (ADMIN & EMPLOYEE) -->
-        <div id="trackTab" class="tab-content hidden">
+        <!-- TAB 3: TRACK IMEI / PHONE (ADMIN ONLY) -->
+        <div id="trackTab" class="tab-content admin-only hidden">
             <div class="card">
                 <div class="card-header">
                     <div class="card-title">Track Bike, Customer & Spare Parts (IMEI or Phone)</div>
@@ -588,7 +588,7 @@
         </div>
 
         <!-- TAB 4: USERS (ADMIN ONLY) -->
-        <div id="usersTab" class="tab-content hidden">
+        <div id="usersTab" class="tab-content admin-only hidden">
             <div class="card">
                 <div class="card-header">
                     <div class="card-title">Add Authorized Staff / Admin Email</div>
@@ -1114,11 +1114,11 @@
         });
         const data = await res.json();
         if (res.ok) {
-            showAlert('Added ' + fmtINR(data.amount) + ' to Showroom Balance!');
+            showAlert('Updated Showroom Balance by ' + fmtINR(data.amount) + '!');
             e.target.reset();
             refreshAll();
         } else {
-            showAlert(data.error || 'Failed to add money', true);
+            showAlert(data.error || 'Failed to update showroom balance', true);
         }
     });
 

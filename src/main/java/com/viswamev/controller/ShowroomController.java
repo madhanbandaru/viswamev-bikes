@@ -295,8 +295,8 @@ public class ShowroomController {
     public ResponseEntity<?> addShowroomDeposit(@RequestBody Map<String, Object> payload, Authentication auth) {
         try {
             double amount = Double.parseDouble(String.valueOf(payload.getOrDefault("amount", "0")));
-            if (amount <= 0) {
-                return ResponseEntity.badRequest().body(Map.of("error", "Amount must be greater than 0"));
+            if (amount == 0) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Amount cannot be 0"));
             }
             com.viswamev.model.ShowroomCreditDeposit d = new com.viswamev.model.ShowroomCreditDeposit();
             d.setAmount(amount);

@@ -116,6 +116,11 @@ public class ShowroomService {
             throw new IllegalArgumentException("Please enter a valid Selling Price greater than ₹0");
         }
 
+        double onRoad = stock.getOnRoadPrice() != null ? stock.getOnRoadPrice() : 0.0;
+        if (sellingPrice < onRoad) {
+            throw new IllegalArgumentException("Selling Price must be greater than or equal to the On-Road Price.");
+        }
+
         double total = sellingPrice;
         double cashAmt = 0.0;
         double onlineAmt = 0.0;
@@ -167,7 +172,7 @@ public class ShowroomService {
         sale.setCustomerName(customerName);
         sale.setCustomerPhone(customerPhone);
         sale.setCustomerAddress(customerAddress);
-        sale.setOnRoadPrice(stock.getOnRoadPrice() != null ? stock.getOnRoadPrice() : 0.0);
+        sale.setOnRoadPrice(onRoad);
         sale.setSellingPrice(sellingPrice);
         sale.setTotalAmount(sellingPrice);
         sale.setPaymentMode(mode);
@@ -181,6 +186,9 @@ public class ShowroomService {
 
         return saleRepo.save(sale);
     }
+
+
+
 
     @Transactional
     public BikeSale updateSale(Long id, Map<String, Object> payload) {
