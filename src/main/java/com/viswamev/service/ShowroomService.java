@@ -349,4 +349,117 @@ public class ShowroomService {
         summary.put("totalUsedFromShowroom", totalUsedFromShowroom);
         return summary;
     }
+    public record MoneyFlowItem(
+            LocalDateTime date,
+            String category,
+            String direction,
+            double amount,
+            String mode,
+            String details,
+            String by
+    ) {}
+
+    public List<MoneyFlowItem> getMoneyFlowHistory() {
+        List<MoneyFlowItem> history = new java.util.ArrayList<>();
+
+        // 1. Bike Sales -> Kept By Us & EMI Remaining to Showroom
+        for (BikeSale s : saleRepo.findAll()) {
+            if (s.getAmountKeptByUs() > 0) {
+                history.add(new MoneyFlowItem(
+                        s.getSaleDate(),
+                        "KEPT_BY_US",
+                        "IN",
+                        s.getAmountKeptByUs(),
+                        s.getPaymentMode(),
+                        "Bike Sale: " + s.getBikeBrand() + " " + s.getBikeModel()
+                                + " (IMEI: " + s.getImeiNumber() + ") — " + s.getCustomerName()
+                                + " (Cash: ₹" + s.getCashAmount() + ", Online: ₹" + s.getOnlineAmount() + ")",
+                        s.getSoldBy()
+                ));
+            }
+            if (s.getRemainingShowroomAmount() > 0) {
+                history.add(new MoneyFlowItem(
+                        s.getSaleDate(),
+                        "SHOWROOM_BALANCE",
+                        "IN",
+                        s.getRemainingShowroomAmount(),
+                        "EMI",
+                        "EMI Remaining to Showroom: " + s.getBikeBrand() + " " + s.getBikeModel()
+                                + " (IMEI: " + s.getImeiNumber() + ") — " + s.getCustomerName(),
+                        s.getSoldBy()
+                ));
+            }
+        }
+
+        // 2. Spare Parts Sales
+        for (SparePartSale sp : sparePartRepo.findAll()) {
+            String bikeInfo = (sp.getImeiNumber() != null && !sp.getImeiNumber().isBlank())
+                    ? sp.getImeiNumber() : "Outside Bike";
+            history.add(new MoneyFlowItem(
+                    sp.getSaleDate(),
+                    "SPARE_PARTS",
+                    "IN",
+                    sp.getTotalAmount(),
+                    sp.getPaymentMode(),
+                    "Spare Parts: " + sp.getPartsSummary() + " (" + bikeInfo + ") — " + sp.getCustomerName()
+                            + " (Cash: ₹" + sp.getCashAmount() + ", Online: ₹" + sp.getOnlineAmount() + ")",
+                    sp.getSoldBy()
+            ));
+        }
+
+        // 3. Showroom Admin Deposits (+ or -)
+        for (var d : depositRepo.findAll()) {
+            double amt = d.getAmount() != null ? d.getAmount() : 0.0;
+            String noteText = (d.getNotes() != null && !d.getNotes().isBlank()) ? ": " + d.getNotes() : "";
+            history.add(new MoneyFlowItem(
+                    d.getDepositDate(),
+                    "SHOWROOM_BALANCE",
+                    amt >= 0 ? "IN" : "OUT",
+                    Math.abs(amt),
+                    d.getPaymentMode(),
+                    (amt >= 0 ? "Admin Deposit to Showroom" : "Showroom Balance Deduction") + noteText,
+                    d.getAddedBy()
+            ));
+        }
+
+        // 4. Stock-In using Showroom Credits (OUT) & Returns to Showroom (IN)
+        for (BikeStock b : stockRepo.findAll()) {
+            double price = b.getOnRoadPrice() != null ? b.getOnRoadPrice() : 0.0;
+            if ("SHOWROOM_MONEY".equalsIgnoreCase(b.getPurchaseSource())) {
+                history.add(new MoneyFlowItem(
+                        b.getStockInDate(),
+                        "SHOWROOM_BALANCE",
+                        "OUT",
+                        price,
+                        "SHOWROOM_CREDITS",
+                        "Stock Purchased using Showroom Credits: " + b.getBrand() + " " + b.getModelName()
+                                + " (IMEI: " + b.getImeiNumber() + ")",
+                        b.getAddedBy()
+                ));
+            }
+            if ("RETURNED_TO_SHOWROOM".equalsIgnoreCase(b.getStatus())) {
+                String reasonText = b.getReturnReason() != null ? " — " + b.getReturnReason() : "";
+                history.add(new MoneyFlowItem(
+                        b.getStockOutDate() != null ? b.getStockOutDate() : b.getStockInDate(),
+                        "SHOWROOM_BALANCE",
+                        "IN",
+                        price,
+                        "RETURN",
+                        "Bike Returned to Showroom: " + b.getBrand() + " " + b.getModelName()
+                                + " (IMEI: " + b.getImeiNumber() + ")" + reasonText,
+                        b.getAddedBy()
+                ));
+            }
+        }
+
+        // Sort strictly by Date Descending (Latest First)
+        history.sort((a, b) -> {
+            if (a.date() == null && b.date() == null) return 0;
+            if (a.date() == null) return 1;
+            if (b.date() == null) return -1;
+            return b.date().compareTo(a.date());
+        });
+
+        return history;
+    }
 }

@@ -41,7 +41,10 @@ public class ShowroomController {
                 "summary", showroomService.getDashboardSummary()
         );
     }
-
+    @GetMapping("/money-flow")
+    public List<ShowroomService.MoneyFlowItem> moneyFlowHistory() {
+        return showroomService.getMoneyFlowHistory();
+    }
     @GetMapping("/auth/me")
     public ResponseEntity<?> me(Authentication auth) {
         Map<String, Object> user = authService.getCurrentUser(auth);

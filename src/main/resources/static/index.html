@@ -271,6 +271,7 @@
         <div class="tabs">
             <button id="stockTabBtn" class="tab-btn active admin-only hidden" onclick="switchTab('stockTab', this)">Stock & Stock-In</button>
             <button id="saleTabBtn" class="tab-btn" onclick="switchTab('saleTab', this)">Record Sale</button>
+            <button id="moneyFlowTabBtn" class="tab-btn admin-only hidden" onclick="switchTab('moneyFlowTab', this)">Money Flow History</button>
             <button id="trackTabBtn" class="tab-btn admin-only hidden" onclick="switchTab('trackTab', this)">Track IMEI / Phone</button>
             <button id="usersTabBtn" class="tab-btn admin-only hidden" onclick="switchTab('usersTab', this)">Staff & Users</button>
         </div>
@@ -573,7 +574,41 @@
             </div>
         </div>
 
-        <!-- TAB 3: TRACK IMEI / PHONE (ADMIN ONLY) -->
+        <!-- TAB 3: MONEY FLOW HISTORY (ADMIN ONLY) -->
+        <div id="moneyFlowTab" class="tab-content admin-only hidden">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Complete Money Flow History (Latest First)</div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <select id="mfCategoryFilter" onchange="renderMoneyFlowTable()" style="width:auto;">
+                            <option value="ALL">All Categories</option>
+                            <option value="KEPT_BY_US">Kept By Us (Bike Sales)</option>
+                            <option value="SHOWROOM_BALANCE">Money in Showroom</option>
+                            <option value="SPARE_PARTS">Spare Parts</option>
+                        </select>
+                        <input type="text" id="mfSearch" placeholder="Search IMEI, Customer, Notes..." style="width:240px;" onkeyup="renderMoneyFlowTable()" />
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Category</th>
+                            <th>Flow</th>
+                            <th>Amount</th>
+                            <th>Mode</th>
+                            <th>Details</th>
+                            <th>By</th>
+                        </tr>
+                        </thead>
+                        <tbody id="moneyFlowTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: TRACK IMEI / PHONE (ADMIN ONLY) -->
         <div id="trackTab" class="tab-content admin-only hidden">
             <div class="card">
                 <div class="card-header">
@@ -587,7 +622,7 @@
             </div>
         </div>
 
-        <!-- TAB 4: USERS (ADMIN ONLY) -->
+        <!-- TAB 5: USERS (ADMIN ONLY) -->
         <div id="usersTab" class="tab-content admin-only hidden">
             <div class="card">
                 <div class="card-header">
@@ -821,6 +856,7 @@
     let allStocks = [];
     let allSales = [];
     let allSpareParts = [];
+    let allMoneyFlow = [];
     let sparePartsDraft = [];
     let editingSpareIndex = -1;
 
@@ -957,7 +993,7 @@
     async function refreshAll() {
         await loadStocks();
         if (currentUser && currentUser.role === 'ADMIN') {
-            await Promise.all([loadSummary(), loadSales(), loadSpareParts(), loadUsers()]);
+            await Promise.all([loadSummary(), loadSales(), loadSpareParts(), loadUsers(), loadMoneyFlow()]);
         }
     }
 
@@ -979,6 +1015,56 @@
         document.getElementById('statSpareTotal').textContent = fmtINR(s.totalSparePartsSales);
         document.getElementById('statSpareCash').textContent = fmtINR(s.totalSparePartsCash);
         document.getElementById('statSpareOnline').textContent = fmtINR(s.totalSparePartsOnline);
+    }
+
+    async function loadMoneyFlow() {
+        const res = await fetch('/api/money-flow', { credentials: 'include' });
+        if (!res.ok) return;
+        allMoneyFlow = await res.json();
+        renderMoneyFlowTable();
+    }
+
+    function renderMoneyFlowTable() {
+        const cat = document.getElementById('mfCategoryFilter').value;
+        const q = document.getElementById('mfSearch').value.toLowerCase();
+
+        const filtered = allMoneyFlow.filter(m => {
+            const matchCat = (cat === 'ALL') || (m.category === cat);
+            const matchQ = (m.details || '').toLowerCase().includes(q) ||
+                (m.mode || '').toLowerCase().includes(q) ||
+                (m.by || '').toLowerCase().includes(q);
+            return matchCat && matchQ;
+        });
+
+        const tbody = document.getElementById('moneyFlowTableBody');
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted);">No transactions found.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(m => {
+            let catLabel = 'Kept By Us';
+            let catBadge = 'badge-stock';
+            if (m.category === 'SHOWROOM_BALANCE') { catLabel = 'Money in Showroom'; catBadge = 'badge-return'; }
+            if (m.category === 'SPARE_PARTS') { catLabel = 'Spare Parts'; catBadge = 'badge-sold'; }
+
+            const isIn = m.direction === 'IN';
+            const flowBadge = isIn
+                ? '<span class="badge badge-stock">+ IN</span>'
+                : '<span class="badge badge-inactive">- OUT</span>';
+            const amtColor = isIn ? 'var(--primary)' : 'var(--danger)';
+            const sign = isIn ? '+' : '-';
+
+            return `<tr>
+                <td style="white-space:nowrap;">${fmtDate(m.date)}</td>
+                <td><span class="badge ${catBadge}">${catLabel}</span></td>
+                <td>${flowBadge}</td>
+                <td><strong style="color:${amtColor};">${sign}${fmtINR(m.amount)}</strong></td>
+                <td><span class="badge badge-sold">${m.mode || '-'}</span></td>
+                <td>${m.details || '-'}</td>
+                <td>${m.by || '-'}</td>
+            </tr>`;
+        }).join('');
     }
 
     async function loadStocks() {
@@ -1399,6 +1485,7 @@
             if (currentUser && currentUser.role === 'ADMIN') {
                 loadSpareParts();
                 loadSummary();
+                loadMoneyFlow();
             }
         } else {
             showAlert(data.error || 'Failed to save spare parts', true);
@@ -1476,6 +1563,7 @@
             closeEditSpareModal();
             loadSpareParts();
             loadSummary();
+            loadMoneyFlow();
         } else {
             showAlert(data.error || 'Failed to update spare parts sale', true);
         }
