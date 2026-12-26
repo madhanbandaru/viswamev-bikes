@@ -544,6 +544,8 @@
                             <th>Mode</th>
                             <th>On-Road Price</th>
                             <th>Selling Price</th>
+                            <th>Cash Paid</th>
+                            <th>Online Paid</th>
                             <th>Kept By Us</th>
                             <th>To Showroom Credits</th>
                             <th>Sold By</th>
@@ -971,6 +973,8 @@
             <td><span class="badge badge-sold">${s.paymentMode}</span></td>
             <td><span style="color:#64748b;">${fmtINR(s.onRoadPrice)}</span></td>
             <td><strong>${fmtINR(s.sellingPrice || s.totalAmount)}</strong></td>
+            <td>${fmtINR(s.cashAmount)}</td>
+            <td><strong style="color:var(--info);">${fmtINR(s.onlineAmount)}</strong></td>
             <td><strong style="color:var(--primary);">${fmtINR(s.amountKeptByUs)}</strong></td>
             <td>${fmtINR(s.remainingShowroomAmount)}</td>
             <td>${s.soldBy || '-'}</td>
@@ -1145,7 +1149,7 @@
                     <p><strong>Sold To:</strong> ${sl.customerName} (${sl.customerPhone}) — ${sl.customerAddress || ''}</p>
                     <p><strong>Sale Date:</strong> ${fmtDate(sl.saleDate)} | <strong>Sold By:</strong> ${sl.soldBy}</p>
                     <p>${isAdmin ? `<strong>On-Road Price:</strong> ${fmtINR(sl.onRoadPrice)} | ` : ''}<strong>Selling Price:</strong> <strong>${fmtINR(sl.sellingPrice || sl.totalAmount)}</strong></p>
-                    <p><strong>Payment Mode:</strong> ${sl.paymentMode} | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>To Showroom Credits:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
+                    <p><strong>Payment Mode:</strong> ${sl.paymentMode} | <strong>Cash:</strong> ${fmtINR(sl.cashAmount)} | <strong>Online:</strong> ${fmtINR(sl.onlineAmount)} | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>To Showroom Credits:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
                     ${sl.emiDetails ? `<p><strong>EMI / Notes:</strong> ${sl.emiDetails}</p>` : ''}`;
             }
         }
@@ -1158,7 +1162,7 @@
                     <p><strong>${sl.bikeBrand} ${sl.bikeModel}</strong> (${sl.bikeColor || 'Std'}) — IMEI: <strong>${sl.imeiNumber}</strong></p>
                     <p><strong>Customer:</strong> ${sl.customerName} (${sl.customerPhone}) — ${sl.customerAddress || ''}</p>
                     <p><strong>Date:</strong> ${fmtDate(sl.saleDate)} | <strong>Mode:</strong> ${sl.paymentMode}</p>
-                    <p>${isAdmin ? `<strong>On-Road Price:</strong> ${fmtINR(sl.onRoadPrice)} | ` : ''}<strong>Selling Price:</strong> <strong>${fmtINR(sl.sellingPrice || sl.totalAmount)}</strong> | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>To Showroom Credits:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
+                    <p>${isAdmin ? `<strong>On-Road Price:</strong> ${fmtINR(sl.onRoadPrice)} | ` : ''}<strong>Selling Price:</strong> <strong>${fmtINR(sl.sellingPrice || sl.totalAmount)}</strong> | <strong>Cash:</strong> ${fmtINR(sl.cashAmount)} | <strong>Online:</strong> ${fmtINR(sl.onlineAmount)} | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>To Showroom Credits:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
                     ${sl.emiDetails ? `<p><strong>EMI / Notes:</strong> ${sl.emiDetails}</p>` : ''}
                 </div>`;
             });
