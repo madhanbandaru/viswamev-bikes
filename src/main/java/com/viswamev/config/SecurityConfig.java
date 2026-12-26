@@ -30,7 +30,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/users/**", "/api/export/excel", "/api/summary").hasRole("ADMIN")
                         .requestMatchers("/api/showroom/deposits", "/api/showroom/deposits/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/sales", "/api/sales/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/stock/**", "/api/sales/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/stock/**", "/api/sales/**", "/api/spare-parts/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/spare-parts").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/stock", "/api/stock/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/stock/**").hasRole("ADMIN")
@@ -38,6 +38,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/sales", "/api/spare-parts").hasAnyRole("ADMIN", "EMPLOYEE")
                         .requestMatchers(HttpMethod.GET, "/api/stock", "/api/track/**").hasAnyRole("ADMIN", "EMPLOYEE")
                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "EMPLOYEE")
+
                         .anyRequest().permitAll()
                 )
                 .logout(logout -> logout

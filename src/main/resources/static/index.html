@@ -535,6 +535,7 @@
                             <th>Online Paid</th>
                             <th>Total</th>
                             <th>Sold By</th>
+                            <th>Action</th>
                         </tr>
                         </thead>
                         <tbody id="sparePartsTableBody"></tbody>
@@ -755,10 +756,71 @@
     </div>
 </div>
 
+<!-- EDIT SPARE PARTS MODAL (ADMIN ONLY) -->
+<div id="editSpareModal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <div class="card-header">
+            <div class="card-title">Edit Spare Parts Sale</div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeEditSpareModal()">Close</button>
+        </div>
+        <form id="editSpareForm">
+            <input type="hidden" id="editSpId" />
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Bike IMEI (Optional)</label>
+                    <input type="text" id="editSpImei" />
+                </div>
+                <div class="form-group">
+                    <label>Customer Name *</label>
+                    <input type="text" id="editSpCustName" required />
+                </div>
+                <div class="form-group">
+                    <label>Customer Phone *</label>
+                    <input type="text" id="editSpCustPhone" required />
+                </div>
+                <div class="form-group">
+                    <label>Total Amount (₹) *</label>
+                    <input type="number" id="editSpTotal" step="0.01" min="0" required />
+                </div>
+                <div class="form-group">
+                    <label>Payment Mode *</label>
+                    <select id="editSpPayMode" onchange="toggleEditSparePayFields()" required>
+                        <option value="CASH">CASH</option>
+                        <option value="ONLINE">ONLINE</option>
+                        <option value="CASH_ONLINE">CASH + ONLINE Split</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 8px;">
+                <label>Parts List / Summary *</label>
+                <textarea id="editSpPartsSummary" rows="2" required></textarea>
+            </div>
+
+            <div id="editSpSplitFields" class="form-grid hidden" style="margin-top: 8px;">
+                <div class="form-group">
+                    <label>Cash Paid (₹) *</label>
+                    <input type="number" id="editSpCashAmt" step="0.01" placeholder="0" />
+                </div>
+                <div class="form-group">
+                    <label>Online Paid (₹) *</label>
+                    <input type="number" id="editSpOnlineAmt" step="0.01" placeholder="0" />
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+                <button type="button" class="btn btn-outline" onclick="closeEditSpareModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
     let currentUser = null;
     let allStocks = [];
     let allSales = [];
+    let allSpareParts = [];
     let sparePartsDraft = [];
     let editingSpareIndex = -1;
 
@@ -1346,8 +1408,8 @@
     async function loadSpareParts() {
         const res = await fetch('/api/spare-parts', { credentials: 'include' });
         if (!res.ok) return;
-        const list = await res.json();
-        document.getElementById('sparePartsTableBody').innerHTML = list.map(sp => `<tr>
+        allSpareParts = await res.json();
+        document.getElementById('sparePartsTableBody').innerHTML = allSpareParts.map(sp => `<tr>
             <td>${fmtDate(sp.saleDate)}</td>
             <td><strong>${sp.imeiNumber || 'Outside Bike'}</strong></td>
             <td>${sp.customerName}<br><small style="color:#64748b;">${sp.customerPhone}</small></td>
@@ -1357,8 +1419,67 @@
             <td><strong style="color:var(--info);">${fmtINR(sp.onlineAmount)}</strong></td>
             <td><strong style="color:var(--primary);">${fmtINR(sp.totalAmount)}</strong></td>
             <td>${sp.soldBy || '-'}</td>
+            <td>
+                <button class="btn btn-outline btn-sm" onclick="openEditSpareModal(${sp.id})">Edit</button>
+            </td>
         </tr>`).join('');
     }
+
+    // --- EDIT SPARE PARTS MODAL FUNCTIONS ---
+    function openEditSpareModal(id) {
+        const sp = allSpareParts.find(x => x.id === id);
+        if (!sp) return;
+        document.getElementById('editSpId').value = sp.id;
+        document.getElementById('editSpImei').value = sp.imeiNumber || '';
+        document.getElementById('editSpCustName').value = sp.customerName || '';
+        document.getElementById('editSpCustPhone').value = sp.customerPhone || '';
+        document.getElementById('editSpPartsSummary').value = sp.partsSummary || '';
+        document.getElementById('editSpTotal').value = sp.totalAmount || 0;
+        document.getElementById('editSpPayMode').value = sp.paymentMode || 'CASH';
+        document.getElementById('editSpCashAmt').value = sp.cashAmount || 0;
+        document.getElementById('editSpOnlineAmt').value = sp.onlineAmount || 0;
+        toggleEditSparePayFields();
+        document.getElementById('editSpareModal').classList.remove('hidden');
+    }
+
+    function closeEditSpareModal() {
+        document.getElementById('editSpareModal').classList.add('hidden');
+    }
+
+    function toggleEditSparePayFields() {
+        const mode = document.getElementById('editSpPayMode').value;
+        document.getElementById('editSpSplitFields').classList.toggle('hidden', mode !== 'CASH_ONLINE');
+    }
+
+    document.getElementById('editSpareForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editSpId').value;
+        const payload = {
+            imeiNumber: document.getElementById('editSpImei').value.trim(),
+            customerName: document.getElementById('editSpCustName').value.trim(),
+            customerPhone: document.getElementById('editSpCustPhone').value.trim(),
+            partsSummary: document.getElementById('editSpPartsSummary').value.trim(),
+            totalAmount: parseFloat(document.getElementById('editSpTotal').value),
+            paymentMode: document.getElementById('editSpPayMode').value,
+            cashAmount: document.getElementById('editSpCashAmt').value || 0,
+            onlineAmount: document.getElementById('editSpOnlineAmt').value || 0
+        };
+        const res = await fetch('/api/spare-parts/' + id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showAlert('Spare parts sale updated successfully!');
+            closeEditSpareModal();
+            loadSpareParts();
+            loadSummary();
+        } else {
+            showAlert(data.error || 'Failed to update spare parts sale', true);
+        }
+    });
 
     async function trackBike() {
         const query = document.getElementById('trackImeiInput').value.trim();

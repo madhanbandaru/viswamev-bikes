@@ -238,6 +238,52 @@ public class ShowroomController {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
+    @PutMapping("/spare-parts/{id}")
+    public ResponseEntity<?> updateSpareParts(@PathVariable Long id, @RequestBody Map<String, Object> payload) {
+        try {
+            com.viswamev.model.SparePartSale sp = sparePartRepo.findById(id)
+                    .orElseThrow(() -> new IllegalArgumentException("Spare parts record not found with ID: " + id));
+
+            sp.setImeiNumber(String.valueOf(payload.getOrDefault("imeiNumber", "")).trim());
+            sp.setCustomerName(String.valueOf(payload.getOrDefault("customerName", "")).trim());
+            sp.setCustomerPhone(String.valueOf(payload.getOrDefault("customerPhone", "")).trim());
+            sp.setPartsSummary(String.valueOf(payload.getOrDefault("partsSummary", "")).trim());
+
+            double total = Double.parseDouble(String.valueOf(payload.getOrDefault("totalAmount", "0")));
+            if (total < 0) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Total amount cannot be negative"));
+            }
+
+            String mode = String.valueOf(payload.getOrDefault("paymentMode", "CASH")).trim().toUpperCase();
+            double cashAmt = 0.0;
+            double onlineAmt = 0.0;
+
+            if ("CASH".equals(mode)) {
+                cashAmt = total;
+            } else if ("ONLINE".equals(mode)) {
+                onlineAmt = total;
+            } else if ("CASH_ONLINE".equals(mode)) {
+                cashAmt = Double.parseDouble(String.valueOf(payload.getOrDefault("cashAmount", "0")));
+                onlineAmt = Double.parseDouble(String.valueOf(payload.getOrDefault("onlineAmount", "0")));
+                if (Math.abs((cashAmt + onlineAmt) - total) > 0.5) {
+                    return ResponseEntity.badRequest().body(Map.of(
+                            "error", "Cash (₹" + cashAmt + ") + Online (₹" + onlineAmt + ") must equal Total (₹" + total + ")"
+                    ));
+                }
+            } else {
+                return ResponseEntity.badRequest().body(Map.of("error", "Invalid payment mode"));
+            }
+
+            sp.setTotalAmount(total);
+            sp.setPaymentMode(mode);
+            sp.setCashAmount(cashAmt);
+            sp.setOnlineAmount(onlineAmt);
+
+            return ResponseEntity.ok(sparePartRepo.save(sp));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
 
     // --- SHOWROOM MONEY DEPOSITS (ADMIN ONLY) ---
     @GetMapping("/showroom/deposits")
