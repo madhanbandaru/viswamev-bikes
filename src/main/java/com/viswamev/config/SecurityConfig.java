@@ -34,9 +34,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/spare-parts").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/stock", "/api/stock/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/stock/**").hasRole("ADMIN")
-                        // BOTH ADMIN & EMPLOYEE: Record a new sale, spare parts sale, view available stock for dropdown, track IMEI
                         .requestMatchers(HttpMethod.POST, "/api/sales", "/api/spare-parts").hasAnyRole("ADMIN", "EMPLOYEE")
-                        .requestMatchers(HttpMethod.GET, "/api/stock", "/api/track/**").hasAnyRole("ADMIN", "EMPLOYEE")
+                        .requestMatchers(HttpMethod.GET, "/api/stock", "/api/track/**").hasAnyRole("ADMIN")
                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "EMPLOYEE")
 
                         .anyRequest().permitAll()
