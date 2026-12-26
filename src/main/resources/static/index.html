@@ -519,6 +519,8 @@
                             <th>Customer</th>
                             <th>Parts List</th>
                             <th>Mode</th>
+                            <th>Cash Paid</th>
+                            <th>Online Paid</th>
                             <th>Total</th>
                             <th>Sold By</th>
                         </tr>
@@ -1111,6 +1113,8 @@
             <td>${sp.customerName}<br><small style="color:#64748b;">${sp.customerPhone}</small></td>
             <td>${sp.partsSummary}</td>
             <td><span class="badge badge-sold">${sp.paymentMode}</span></td>
+            <td>${fmtINR(sp.cashAmount)}</td>
+            <td><strong style="color:var(--info);">${fmtINR(sp.onlineAmount)}</strong></td>
             <td><strong style="color:var(--primary);">${fmtINR(sp.totalAmount)}</strong></td>
             <td>${sp.soldBy || '-'}</td>
         </tr>`).join('');
@@ -1179,7 +1183,7 @@
                 <div style="padding:10px; border:1px solid var(--border); border-radius:8px; background:#fff; margin-bottom:8px;">
                     <p><strong>${fmtDate(sp.saleDate)}</strong> — <strong>${sp.imeiNumber || 'Outside Bike'}</strong> (${sp.customerName} | ${sp.customerPhone})</p>
                     <p><strong>Parts:</strong> ${sp.partsSummary}</p>
-                    <p><strong>Payment Mode:</strong> ${sp.paymentMode} | <strong>Total:</strong> <strong style="color:var(--primary);">${fmtINR(sp.totalAmount)}</strong> | <strong>Sold By:</strong> ${sp.soldBy || '-'}</p>
+                    <p><strong>Payment Mode:</strong> ${sp.paymentMode} | <strong>Cash:</strong> ${fmtINR(sp.cashAmount)} | <strong>Online:</strong> ${fmtINR(sp.onlineAmount)} | <strong>Total:</strong> <strong style="color:var(--primary);">${fmtINR(sp.totalAmount)}</strong> | <strong>Sold By:</strong> ${sp.soldBy || '-'}</p>
                 </div>
             `).join('');
         }
