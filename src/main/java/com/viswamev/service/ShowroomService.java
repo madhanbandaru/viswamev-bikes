@@ -42,6 +42,44 @@ public class ShowroomService {
     }
 
     @Transactional
+    public BikeStock updateStock(Long id, BikeStock updated) {
+        BikeStock existing = stockRepo.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Stock record not found with ID: " + id));
+
+        String oldImei = existing.getImeiNumber();
+        String newImei = updated.getImeiNumber() != null ? updated.getImeiNumber().trim() : "";
+        if (newImei.isEmpty()) {
+            throw new IllegalArgumentException("IMEI Number is required!");
+        }
+        if (!oldImei.equals(newImei) && stockRepo.existsByImeiNumber(newImei)) {
+            throw new IllegalArgumentException("IMEI Number already exists: " + newImei);
+        }
+
+        existing.setImeiNumber(newImei);
+        existing.setBrand(updated.getBrand() != null ? updated.getBrand().trim() : existing.getBrand());
+        existing.setModelName(updated.getModelName() != null ? updated.getModelName().trim() : existing.getModelName());
+        existing.setColor(updated.getColor() != null ? updated.getColor().trim() : "");
+        existing.setOnRoadPrice(updated.getOnRoadPrice());
+        if (updated.getPurchaseSource() != null && !updated.getPurchaseSource().isBlank()) {
+            existing.setPurchaseSource(updated.getPurchaseSource());
+        }
+
+        BikeStock saved = stockRepo.save(existing);
+
+        // If this bike was already sold, keep BikeSale synced with updated bike info
+        saleRepo.findByImeiNumber(oldImei).ifPresent(sale -> {
+            sale.setImeiNumber(newImei);
+            sale.setBikeBrand(saved.getBrand());
+            sale.setBikeModel(saved.getModelName());
+            sale.setBikeColor(saved.getColor());
+            sale.setOnRoadPrice(saved.getOnRoadPrice());
+            saleRepo.save(sale);
+        });
+
+        return saved;
+    }
+
+    @Transactional
     public BikeStock returnBikeToShowroom(String imeiNumber, String reason) {
         String cleanImei = imeiNumber.trim();
         BikeStock stock = stockRepo.findByImeiNumber(cleanImei)
@@ -73,7 +111,6 @@ public class ShowroomService {
         String mode = payload.get("paymentMode").toString().trim().toUpperCase();
         String soldBy = payload.getOrDefault("soldBy", "system").toString();
 
-        // Strictly use Selling Price for all sale calculations (ignore On-Road Price)
         double sellingPrice = parseDouble(payload.get("sellingPrice"));
         if (sellingPrice <= 0) {
             throw new IllegalArgumentException("Please enter a valid Selling Price greater than ₹0");
@@ -141,6 +178,71 @@ public class ShowroomService {
         sale.setEmiDetails(emiDetails);
         sale.setSoldBy(soldBy);
         sale.setSaleDate(LocalDateTime.now());
+
+        return saleRepo.save(sale);
+    }
+
+    @Transactional
+    public BikeSale updateSale(Long id, Map<String, Object> payload) {
+        BikeSale sale = saleRepo.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Sale record not found with ID: " + id));
+
+        String customerName = payload.get("customerName").toString().trim();
+        String customerPhone = payload.get("customerPhone").toString().trim();
+        String customerAddress = payload.getOrDefault("customerAddress", "").toString().trim();
+        String mode = payload.get("paymentMode").toString().trim().toUpperCase();
+
+        double sellingPrice = parseDouble(payload.get("sellingPrice"));
+        if (sellingPrice <= 0) {
+            throw new IllegalArgumentException("Please enter a valid Selling Price greater than ₹0");
+        }
+
+        double cashAmt = 0.0;
+        double onlineAmt = 0.0;
+        double keptByUs = 0.0;
+        double remainingShowroom = 0.0;
+        String emiDetails = "";
+
+        switch (mode) {
+            case "EMI" -> {
+                double downPayment = parseDouble(payload.get("downPayment"));
+                if (downPayment < 0 || downPayment > sellingPrice) {
+                    throw new IllegalArgumentException("Down payment must be between ₹0 and Selling Price (₹" + sellingPrice + ")");
+                }
+                keptByUs = downPayment;
+                remainingShowroom = sellingPrice - downPayment;
+                emiDetails = payload.getOrDefault("emiDetails", "").toString().trim();
+            }
+            case "ONLINE" -> {
+                onlineAmt = sellingPrice;
+                keptByUs = sellingPrice;
+            }
+            case "CASH" -> {
+                cashAmt = sellingPrice;
+                keptByUs = sellingPrice;
+            }
+            case "CASH_ONLINE" -> {
+                cashAmt = parseDouble(payload.get("cashAmount"));
+                onlineAmt = parseDouble(payload.get("onlineAmount"));
+                if (Math.abs((cashAmt + onlineAmt) - sellingPrice) > 0.5) {
+                    throw new IllegalArgumentException("Cash (₹" + cashAmt + ") + Online (₹" + onlineAmt + ") must equal Selling Price (₹" + sellingPrice + ")");
+                }
+                keptByUs = sellingPrice;
+            }
+            default -> throw new IllegalArgumentException("Invalid payment mode. Use EMI, ONLINE, CASH, or CASH_ONLINE.");
+        }
+
+        sale.setCustomerName(customerName);
+        sale.setCustomerPhone(customerPhone);
+        sale.setCustomerAddress(customerAddress);
+        sale.setSellingPrice(sellingPrice);
+        sale.setTotalAmount(sellingPrice);
+        sale.setPaymentMode(mode);
+        sale.setCashAmount(cashAmt);
+        sale.setOnlineAmount(onlineAmt);
+        sale.setAmountKeptByUs(keptByUs);
+        sale.setRemainingShowroomAmount(remainingShowroom);
+        sale.setEmiDetails(emiDetails);
 
         return saleRepo.save(sale);
     }

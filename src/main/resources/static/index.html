@@ -141,6 +141,18 @@
             background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
             padding: 16px; margin-top: 14px;
         }
+
+        /* Popup Modals */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 100; padding: 16px;
+        }
+        .modal-box {
+            background: var(--card); width: 100%; max-width: 620px;
+            border-radius: 14px; padding: 22px; max-height: 90vh; overflow-y: auto;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.25);
+        }
     </style>
 </head>
 <body>
@@ -551,6 +563,7 @@
                             <th>Kept By Us</th>
                             <th>To Showroom Credits</th>
                             <th>Sold By</th>
+                            <th>Action</th>
                         </tr>
                         </thead>
                         <tbody id="salesTableBody"></tbody>
@@ -622,6 +635,123 @@
                 </div>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- EDIT STOCK MODAL (ADMIN ONLY) -->
+<div id="editStockModal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <div class="card-header">
+            <div class="card-title">Edit Bike Stock Details</div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeEditStockModal()">Close</button>
+        </div>
+        <form id="editStockForm">
+            <input type="hidden" id="editStId" />
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>IMEI / Chassis Number *</label>
+                    <input type="text" id="editStImei" required />
+                </div>
+                <div class="form-group">
+                    <label>Brand *</label>
+                    <input type="text" id="editStBrand" required />
+                </div>
+                <div class="form-group">
+                    <label>Model Name *</label>
+                    <input type="text" id="editStModel" required />
+                </div>
+                <div class="form-group">
+                    <label>Color</label>
+                    <input type="text" id="editStColor" />
+                </div>
+                <div class="form-group">
+                    <label>On-Road Price (₹) *</label>
+                    <input type="number" id="editStPrice" step="0.01" required />
+                </div>
+                <div class="form-group">
+                    <label>Purchase Payment Source *</label>
+                    <select id="editStPurchaseSource" required>
+                        <option value="ADMIN_CASH">Admin Own Cash / Bank</option>
+                        <option value="SHOWROOM_MONEY">Showroom Credits (Deducts Balance)</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+                <button type="button" class="btn btn-outline" onclick="closeEditStockModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Stock Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- EDIT SALE MODAL (ADMIN ONLY) -->
+<div id="editSaleModal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <div class="card-header">
+            <div class="card-title">Edit Sale Details</div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeEditSaleModal()">Close</button>
+        </div>
+        <form id="editSaleForm">
+            <input type="hidden" id="editSaleId" />
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Bike IMEI (Read-Only)</label>
+                    <input type="text" id="editSaleImei" readonly style="background:#f8fafc; color:#64748b;" />
+                </div>
+                <div class="form-group">
+                    <label>Selling Price (₹) *</label>
+                    <input type="number" id="editSaleSellingPrice" step="0.01" min="1" required />
+                </div>
+                <div class="form-group">
+                    <label>Customer Name *</label>
+                    <input type="text" id="editSaleCustName" required />
+                </div>
+                <div class="form-group">
+                    <label>Customer Phone *</label>
+                    <input type="text" id="editSaleCustPhone" required />
+                </div>
+                <div class="form-group">
+                    <label>Customer Address</label>
+                    <input type="text" id="editSaleCustAddr" />
+                </div>
+                <div class="form-group">
+                    <label>Payment Mode *</label>
+                    <select id="editSalePayMode" onchange="toggleEditSalePayFields()" required>
+                        <option value="ONLINE">ONLINE (Full Kept By Us)</option>
+                        <option value="CASH">CASH (Full Kept By Us)</option>
+                        <option value="CASH_ONLINE">CASH + ONLINE Split</option>
+                        <option value="EMI">EMI (Remaining goes to Showroom Credits)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="editSplitPayFields" class="form-grid hidden" style="margin-top: 10px;">
+                <div class="form-group">
+                    <label>Cash Paid (₹) *</label>
+                    <input type="number" id="editSaleCashAmt" step="0.01" placeholder="0" />
+                </div>
+                <div class="form-group">
+                    <label>Online Paid (₹) *</label>
+                    <input type="number" id="editSaleOnlineAmt" step="0.01" placeholder="0" />
+                </div>
+            </div>
+
+            <div id="editEmiPayFields" class="form-grid hidden" style="margin-top: 10px;">
+                <div class="form-group">
+                    <label>Down Payment Kept By Us (₹) *</label>
+                    <input type="number" id="editSaleDownPayment" step="0.01" placeholder="0" />
+                </div>
+                <div class="form-group">
+                    <label>EMI Finance / Turns Notes</label>
+                    <input type="text" id="editSaleEmiDetails" />
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px;">
+                <button type="button" class="btn btn-outline" onclick="closeEditSaleModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Sale Changes</button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -815,9 +945,9 @@
             if (b.status === 'RETURNED_TO_SHOWROOM') badgeClass = 'badge-return';
 
             const srcLabel = b.purchaseSource === 'SHOWROOM_MONEY' ? 'Showroom Credits' : 'Admin Cash/Bank';
-            const actionCol = `<td>${b.status === 'IN_STOCK'
-                ? `<button class="btn btn-warning btn-sm" onclick="returnBike('${b.imeiNumber}')">Return to Showroom</button>`
-                : '-'}</td>`;
+            const returnBtn = b.status === 'IN_STOCK'
+                ? `<button class="btn btn-warning btn-sm" onclick="returnBike('${b.imeiNumber}')">Return</button>`
+                : '';
 
             return `<tr>
                 <td><strong>${b.imeiNumber}</strong></td>
@@ -828,10 +958,58 @@
                 <td><span class="badge ${badgeClass}">${b.status}</span></td>
                 <td>${b.addedBy || '-'}</td>
                 <td>${fmtDate(b.stockInDate)}</td>
-                ${actionCol}
+                <td style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button class="btn btn-outline btn-sm" onclick="openEditStockModal(${b.id})">Edit</button>
+                    ${returnBtn}
+                </td>
             </tr>`;
         }).join('');
     }
+
+    // --- EDIT STOCK MODAL FUNCTIONS ---
+    function openEditStockModal(id) {
+        const b = allStocks.find(x => x.id === id);
+        if (!b) return;
+        document.getElementById('editStId').value = b.id;
+        document.getElementById('editStImei').value = b.imeiNumber || '';
+        document.getElementById('editStBrand').value = b.brand || '';
+        document.getElementById('editStModel').value = b.modelName || '';
+        document.getElementById('editStColor').value = b.color || '';
+        document.getElementById('editStPrice').value = b.onRoadPrice || 0;
+        document.getElementById('editStPurchaseSource').value = b.purchaseSource || 'ADMIN_CASH';
+        document.getElementById('editStockModal').classList.remove('hidden');
+    }
+
+    function closeEditStockModal() {
+        document.getElementById('editStockModal').classList.add('hidden');
+    }
+
+    document.getElementById('editStockForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editStId').value;
+        const payload = {
+            imeiNumber: document.getElementById('editStImei').value,
+            brand: document.getElementById('editStBrand').value,
+            modelName: document.getElementById('editStModel').value,
+            color: document.getElementById('editStColor').value,
+            onRoadPrice: parseFloat(document.getElementById('editStPrice').value),
+            purchaseSource: document.getElementById('editStPurchaseSource').value
+        };
+        const res = await fetch('/api/stock/' + id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showAlert('Stock updated successfully: ' + data.imeiNumber);
+            closeEditStockModal();
+            refreshAll();
+        } else {
+            showAlert(data.error || 'Failed to update stock', true);
+        }
+    });
 
     document.getElementById('stockInForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -980,8 +1158,70 @@
             <td><strong style="color:var(--primary);">${fmtINR(s.amountKeptByUs)}</strong></td>
             <td>${fmtINR(s.remainingShowroomAmount)}</td>
             <td>${s.soldBy || '-'}</td>
+            <td>
+                <button class="btn btn-outline btn-sm" onclick="openEditSaleModal(${s.id})">Edit</button>
+            </td>
         </tr>`).join('');
     }
+
+    // --- EDIT SALE MODAL FUNCTIONS ---
+    function openEditSaleModal(id) {
+        const s = allSales.find(x => x.id === id);
+        if (!s) return;
+        document.getElementById('editSaleId').value = s.id;
+        document.getElementById('editSaleImei').value = s.imeiNumber || '';
+        document.getElementById('editSaleSellingPrice').value = s.sellingPrice || s.totalAmount || 0;
+        document.getElementById('editSaleCustName').value = s.customerName || '';
+        document.getElementById('editSaleCustPhone').value = s.customerPhone || '';
+        document.getElementById('editSaleCustAddr').value = s.customerAddress || '';
+        document.getElementById('editSalePayMode').value = s.paymentMode || 'ONLINE';
+        document.getElementById('editSaleCashAmt').value = s.cashAmount || 0;
+        document.getElementById('editSaleOnlineAmt').value = s.onlineAmount || 0;
+        document.getElementById('editSaleDownPayment').value = s.paymentMode === 'EMI' ? (s.amountKeptByUs || 0) : 0;
+        document.getElementById('editSaleEmiDetails').value = s.emiDetails || '';
+        toggleEditSalePayFields();
+        document.getElementById('editSaleModal').classList.remove('hidden');
+    }
+
+    function closeEditSaleModal() {
+        document.getElementById('editSaleModal').classList.add('hidden');
+    }
+
+    function toggleEditSalePayFields() {
+        const mode = document.getElementById('editSalePayMode').value;
+        document.getElementById('editSplitPayFields').classList.toggle('hidden', mode !== 'CASH_ONLINE');
+        document.getElementById('editEmiPayFields').classList.toggle('hidden', mode !== 'EMI');
+    }
+
+    document.getElementById('editSaleForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editSaleId').value;
+        const payload = {
+            sellingPrice: parseFloat(document.getElementById('editSaleSellingPrice').value),
+            customerName: document.getElementById('editSaleCustName').value,
+            customerPhone: document.getElementById('editSaleCustPhone').value,
+            customerAddress: document.getElementById('editSaleCustAddr').value,
+            paymentMode: document.getElementById('editSalePayMode').value,
+            cashAmount: document.getElementById('editSaleCashAmt').value,
+            onlineAmount: document.getElementById('editSaleOnlineAmt').value,
+            downPayment: document.getElementById('editSaleDownPayment').value,
+            emiDetails: document.getElementById('editSaleEmiDetails').value
+        };
+        const res = await fetch('/api/sales/' + id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showAlert('Sale updated successfully for IMEI: ' + data.imeiNumber);
+            closeEditSaleModal();
+            refreshAll();
+        } else {
+            showAlert(data.error || 'Failed to update sale', true);
+        }
+    });
 
     function addOrUpdateSpareItem() {
         const nameEl = document.getElementById('spItemName');

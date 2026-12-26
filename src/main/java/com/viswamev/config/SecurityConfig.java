@@ -26,19 +26,18 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/index.html", "/api/health", "/api/auth/send-otp", "/api/auth/verify-otp", "/api/auth/me").permitAll()
-                        // ADMIN ONLY: users, excel, summary, sales list view, stock add/return/edit/delete
+                        // ADMIN ONLY: users, excel, summary, sales list/edit, deposits, spare-parts list, stock add/return/edit/delete
                         .requestMatchers("/api/users/**", "/api/export/excel", "/api/summary").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/sales", "/api/sales/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/stock", "/api/stock/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/stock/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/stock/**").hasRole("ADMIN")
-                        // BOTH ADMIN & EMPLOYEE: Record a new sale, view available stock for dropdown, track IMEI
-                        .requestMatchers(HttpMethod.POST, "/api/sales").hasAnyRole("ADMIN", "EMPLOYEE")
-                        .requestMatchers(HttpMethod.GET, "/api/stock", "/api/track/**").hasAnyRole("ADMIN")
-                        .requestMatchers("/api/**").hasAnyRole("ADMIN", "EMPLOYEE")
-                        .requestMatchers(HttpMethod.GET, "/api/spare-parts").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/spare-parts").hasAnyRole("ADMIN", "EMPLOYEE")
                         .requestMatchers("/api/showroom/deposits", "/api/showroom/deposits/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/sales", "/api/sales/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/stock/**", "/api/sales/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/spare-parts").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/stock", "/api/stock/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/stock/**").hasRole("ADMIN")
+                        // BOTH ADMIN & EMPLOYEE: Record a new sale, spare parts sale, view available stock for dropdown, track IMEI
+                        .requestMatchers(HttpMethod.POST, "/api/sales", "/api/spare-parts").hasAnyRole("ADMIN", "EMPLOYEE")
+                        .requestMatchers(HttpMethod.GET, "/api/stock", "/api/track/**").hasAnyRole("ADMIN", "EMPLOYEE")
+                        .requestMatchers("/api/**").hasAnyRole("ADMIN", "EMPLOYEE")
                         .anyRequest().permitAll()
                 )
                 .logout(logout -> logout

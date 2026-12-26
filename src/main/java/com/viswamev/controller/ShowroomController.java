@@ -79,6 +79,15 @@ public class ShowroomController {
         }
     }
 
+    @PutMapping("/stock/{id}")
+    public ResponseEntity<?> updateStock(@PathVariable Long id, @RequestBody BikeStock bike) {
+        try {
+            return ResponseEntity.ok(showroomService.updateStock(id, bike));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
     @PostMapping("/stock/{imei}/return")
     public ResponseEntity<?> returnToShowroom(@PathVariable String imei, @RequestBody(required = false) Map<String, String> body) {
         try {
@@ -99,6 +108,15 @@ public class ShowroomController {
         try {
             payload.put("soldBy", auth != null ? auth.getName() : "system");
             return ResponseEntity.ok(showroomService.recordBikeSale(payload));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PutMapping("/sales/{id}")
+    public ResponseEntity<?> updateSale(@PathVariable Long id, @RequestBody Map<String, Object> payload) {
+        try {
+            return ResponseEntity.ok(showroomService.updateSale(id, payload));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
