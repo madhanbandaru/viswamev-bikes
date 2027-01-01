@@ -317,15 +317,22 @@
                 </form>
             </div>
 
-            <!-- ADD MONEY TO SHOWROOM (ADMIN DEPOSIT - SUPPORTS + AND -) -->
+            <!-- ADD / DEDUCT MONEY TO SHOWROOM (CREDIT / DEBIT) -->
             <div class="card">
                 <div class="card-header">
-                    <div class="card-title">Add Money to Showroom (Admin Deposit)</div>
+                    <div class="card-title">Showroom Balance — Credit / Debit</div>
                 </div>
                 <form id="showroomDepositForm" class="form-grid">
                     <div class="form-group">
-                        <label>Amount (₹) * <small style="color:var(--muted); font-weight:400;">(Use - for deduction)</small></label>
-                        <input type="number" id="depAmount" step="0.01" placeholder="e.g., 50000 or -10000" required />
+                        <label>Transaction Type *</label>
+                        <select id="depType" required>
+                            <option value="CREDIT">CREDIT (+ Add to Showroom)</option>
+                            <option value="DEBIT">DEBIT (- Deduct from Showroom)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Amount (₹) *</label>
+                        <input type="number" id="depAmount" step="0.01" min="0.01" placeholder="e.g., 50000" required />
                     </div>
                     <div class="form-group">
                         <label>Payment Mode *</label>
@@ -339,7 +346,7 @@
                         <input type="text" id="depNotes" placeholder="e.g., Advance for next batch" />
                     </div>
                     <div class="form-group" style="display:flex; align-items:flex-end;">
-                        <button type="submit" class="btn btn-primary w-100">+ Update Showroom Balance</button>
+                        <button type="submit" class="btn btn-primary w-100">Update Showroom Balance</button>
                     </div>
                 </form>
             </div>
@@ -1191,7 +1198,9 @@
 
     document.getElementById('showroomDepositForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const txType = document.getElementById('depType').value;
         const payload = {
+            transactionType: txType,
             amount: parseFloat(document.getElementById('depAmount').value),
             paymentMode: document.getElementById('depMode').value,
             notes: document.getElementById('depNotes').value.trim()
@@ -1204,7 +1213,8 @@
         });
         const data = await res.json();
         if (res.ok) {
-            showAlert('Updated Showroom Balance by ' + fmtINR(data.amount) + '!');
+            const actionText = txType === 'DEBIT' ? 'Debited' : 'Credited';
+            showAlert(`${actionText} ${fmtINR(Math.abs(data.amount))} successfully!`);
             e.target.reset();
             refreshAll();
         } else {

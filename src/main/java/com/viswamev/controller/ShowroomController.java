@@ -309,12 +309,20 @@ public class ShowroomController {
     @PostMapping("/showroom/deposits")
     public ResponseEntity<?> addShowroomDeposit(@RequestBody Map<String, Object> payload, Authentication auth) {
         try {
-            double amount = Double.parseDouble(String.valueOf(payload.getOrDefault("amount", "0")));
-            if (amount == 0) {
-                return ResponseEntity.badRequest().body(Map.of("error", "Amount cannot be 0"));
+            double rawAmount = Double.parseDouble(String.valueOf(payload.getOrDefault("amount", "0")));
+            if (rawAmount <= 0) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Amount must be greater than ₹0"));
             }
+
+            String type = String.valueOf(payload.getOrDefault("transactionType", "CREDIT")).trim().toUpperCase();
+            if (!"CREDIT".equals(type) && !"DEBIT".equals(type)) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Transaction type must be CREDIT or DEBIT"));
+            }
+
+            double finalAmount = "DEBIT".equals(type) ? -rawAmount : rawAmount;
+
             com.viswamev.model.ShowroomCreditDeposit d = new com.viswamev.model.ShowroomCreditDeposit();
-            d.setAmount(amount);
+            d.setAmount(finalAmount);
             d.setPaymentMode(String.valueOf(payload.getOrDefault("paymentMode", "BANK_TRANSFER")).trim().toUpperCase());
             d.setNotes(String.valueOf(payload.getOrDefault("notes", "")).trim());
             d.setAddedBy(auth != null ? auth.getName() : "admin");
