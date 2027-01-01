@@ -41,10 +41,12 @@ public class ShowroomController {
                 "summary", showroomService.getDashboardSummary()
         );
     }
+
     @GetMapping("/money-flow")
     public List<ShowroomService.MoneyFlowItem> moneyFlowHistory() {
         return showroomService.getMoneyFlowHistory();
     }
+
     @GetMapping("/auth/me")
     public ResponseEntity<?> me(Authentication auth) {
         Map<String, Object> user = authService.getCurrentUser(auth);
@@ -91,11 +93,20 @@ public class ShowroomController {
         }
     }
 
-    @PostMapping("/stock/{imei}/return")
-    public ResponseEntity<?> returnToShowroom(@PathVariable String imei, @RequestBody(required = false) Map<String, String> body) {
+    @PostMapping("/stock/{chassisNumber}/return")
+    public ResponseEntity<?> returnToShowroom(@PathVariable String chassisNumber, @RequestBody(required = false) Map<String, String> body) {
         try {
             String reason = body != null ? body.get("reason") : "";
-            return ResponseEntity.ok(showroomService.returnBikeToShowroom(imei, reason));
+            return ResponseEntity.ok(showroomService.returnBikeToShowroom(chassisNumber, reason));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/stock/{chassisNumber}/revoke-return")
+    public ResponseEntity<?> revokeReturnToShowroom(@PathVariable String chassisNumber) {
+        try {
+            return ResponseEntity.ok(showroomService.revokeReturnToShowroom(chassisNumber));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
@@ -126,7 +137,7 @@ public class ShowroomController {
     }
 
     @GetMapping("/track/{query}")
-    public ResponseEntity<?> trackImeiOrPhone(@PathVariable String query) {
+    public ResponseEntity<?> trackChassisOrPhone(@PathVariable String query) {
         try {
             return ResponseEntity.ok(showroomService.trackByQuery(query));
         } catch (Exception e) {
@@ -205,7 +216,7 @@ public class ShowroomController {
     public ResponseEntity<?> recordSpareParts(@RequestBody Map<String, Object> payload, Authentication auth) {
         try {
             com.viswamev.model.SparePartSale sp = new com.viswamev.model.SparePartSale();
-            sp.setImeiNumber(String.valueOf(payload.getOrDefault("imeiNumber", "")).trim());
+            sp.setChassisNumber(String.valueOf(payload.getOrDefault("chassisNumber", "")).trim());
             sp.setCustomerName(String.valueOf(payload.getOrDefault("customerName", "")).trim());
             sp.setCustomerPhone(String.valueOf(payload.getOrDefault("customerPhone", "")).trim());
             sp.setPartsSummary(String.valueOf(payload.getOrDefault("partsSummary", "")).trim());
@@ -241,13 +252,14 @@ public class ShowroomController {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
+
     @PutMapping("/spare-parts/{id}")
     public ResponseEntity<?> updateSpareParts(@PathVariable Long id, @RequestBody Map<String, Object> payload) {
         try {
             com.viswamev.model.SparePartSale sp = sparePartRepo.findById(id)
                     .orElseThrow(() -> new IllegalArgumentException("Spare parts record not found with ID: " + id));
 
-            sp.setImeiNumber(String.valueOf(payload.getOrDefault("imeiNumber", "")).trim());
+            sp.setChassisNumber(String.valueOf(payload.getOrDefault("chassisNumber", "")).trim());
             sp.setCustomerName(String.valueOf(payload.getOrDefault("customerName", "")).trim());
             sp.setCustomerPhone(String.valueOf(payload.getOrDefault("customerPhone", "")).trim());
             sp.setPartsSummary(String.valueOf(payload.getOrDefault("partsSummary", "")).trim());

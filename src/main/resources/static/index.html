@@ -58,6 +58,7 @@
         .btn-dark { background: var(--secondary); color: #fff; }
         .btn-danger { background: var(--danger); color: #fff; }
         .btn-warning { background: var(--warning); color: #fff; }
+        .btn-info { background: var(--info); color: #fff; }
         .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
         .btn-outline:hover { background: #f8fafc; }
         .btn-sm { padding: 6px 10px; font-size: 12px; }
@@ -272,7 +273,7 @@
             <button id="stockTabBtn" class="tab-btn active admin-only hidden" onclick="switchTab('stockTab', this)">Stock & Stock-In</button>
             <button id="saleTabBtn" class="tab-btn" onclick="switchTab('saleTab', this)">Record Sale</button>
             <button id="moneyFlowTabBtn" class="tab-btn admin-only hidden" onclick="switchTab('moneyFlowTab', this)">Money Flow History</button>
-            <button id="trackTabBtn" class="tab-btn admin-only hidden" onclick="switchTab('trackTab', this)">Track IMEI / Phone</button>
+            <button id="trackTabBtn" class="tab-btn admin-only hidden" onclick="switchTab('trackTab', this)">Track Chassis / Phone</button>
             <button id="usersTabBtn" class="tab-btn admin-only hidden" onclick="switchTab('usersTab', this)">Staff & Users</button>
         </div>
 
@@ -284,8 +285,8 @@
                 </div>
                 <form id="stockInForm" class="form-grid">
                     <div class="form-group">
-                        <label>IMEI / Chassis Number *</label>
-                        <input type="text" id="stImei" placeholder="e.g., 864290051234567" required />
+                        <label>Chassis Number *</label>
+                        <input type="text" id="stChassis" placeholder="e.g., MBLJA05E4N9A12345" required />
                     </div>
                     <div class="form-group">
                         <label>Brand *</label>
@@ -346,13 +347,13 @@
             <div class="card">
                 <div class="card-header">
                     <div class="card-title">All Bikes Inventory</div>
-                    <input type="text" id="stockSearch" placeholder="Search IMEI, Brand, Model, Status..." style="max-width: 280px;" onkeyup="renderStockTable()" />
+                    <input type="text" id="stockSearch" placeholder="Search Chassis, Brand, Model, Status..." style="max-width: 280px;" onkeyup="renderStockTable()" />
                 </div>
                 <div class="table-wrap">
                     <table>
                         <thead>
                         <tr>
-                            <th>IMEI Number</th>
+                            <th>Chassis Number</th>
                             <th>Bike</th>
                             <th>Color</th>
                             <th>On-Road Price</th>
@@ -378,8 +379,8 @@
                 <form id="saleForm">
                     <div class="form-grid">
                         <div class="form-group">
-                            <label>Select Available Bike (IMEI) *</label>
-                            <select id="saleImeiSelect" required onchange="onSaleBikeChange()">
+                            <label>Select Available Bike (Chassis Number) *</label>
+                            <select id="saleChassisSelect" required onchange="onSaleBikeChange()">
                                 <option value="">-- Select In-Stock Bike --</option>
                             </select>
                         </div>
@@ -452,8 +453,8 @@
                 <form id="sparePartsForm">
                     <div class="form-grid">
                         <div class="form-group">
-                            <label>Bike IMEI Number (Optional for outside bike)</label>
-                            <input type="text" id="spImei" placeholder="Enter Bike IMEI" />
+                            <label>Bike Chassis Number (Optional for outside bike)</label>
+                            <input type="text" id="spChassis" placeholder="Enter Bike Chassis Number" />
                         </div>
                         <div class="form-group">
                             <label>Customer Name *</label>
@@ -528,7 +529,7 @@
                         <thead>
                         <tr>
                             <th>Date</th>
-                            <th>IMEI</th>
+                            <th>Chassis Number</th>
                             <th>Customer</th>
                             <th>Parts List</th>
                             <th>Mode</th>
@@ -554,7 +555,7 @@
                         <thead>
                         <tr>
                             <th>Date</th>
-                            <th>IMEI</th>
+                            <th>Chassis Number</th>
                             <th>Bike</th>
                             <th>Customer</th>
                             <th>Mode</th>
@@ -586,7 +587,7 @@
                             <option value="SHOWROOM_BALANCE">Money in Showroom</option>
                             <option value="SPARE_PARTS">Spare Parts</option>
                         </select>
-                        <input type="text" id="mfSearch" placeholder="Search IMEI, Customer, Notes..." style="width:240px;" onkeyup="renderMoneyFlowTable()" />
+                        <input type="text" id="mfSearch" placeholder="Search Chassis, Customer, Notes..." style="width:240px;" onkeyup="renderMoneyFlowTable()" />
                     </div>
                 </div>
                 <div class="table-wrap">
@@ -608,14 +609,14 @@
             </div>
         </div>
 
-        <!-- TAB 4: TRACK IMEI / PHONE (ADMIN ONLY) -->
+        <!-- TAB 4: TRACK CHASSIS / PHONE (ADMIN ONLY) -->
         <div id="trackTab" class="tab-content admin-only hidden">
             <div class="card">
                 <div class="card-header">
-                    <div class="card-title">Track Bike, Customer & Spare Parts (IMEI or Phone)</div>
+                    <div class="card-title">Track Bike, Customer & Spare Parts (Chassis Number or Phone)</div>
                 </div>
                 <div style="display:flex; gap:10px; max-width:520px;">
-                    <input type="text" id="trackImeiInput" placeholder="Enter exact IMEI or 10-digit Phone Number..." />
+                    <input type="text" id="trackQueryInput" placeholder="Enter exact Chassis Number or 10-digit Phone Number..." />
                     <button class="btn btn-dark" onclick="trackBike()">Search</button>
                 </div>
                 <div id="trackResult" class="track-box hidden"></div>
@@ -685,8 +686,8 @@
             <input type="hidden" id="editStId" />
             <div class="form-grid">
                 <div class="form-group">
-                    <label>IMEI / Chassis Number *</label>
-                    <input type="text" id="editStImei" required />
+                    <label>Chassis Number *</label>
+                    <input type="text" id="editStChassis" required />
                 </div>
                 <div class="form-group">
                     <label>Brand *</label>
@@ -731,8 +732,8 @@
             <input type="hidden" id="editSaleId" />
             <div class="form-grid">
                 <div class="form-group">
-                    <label>Bike IMEI (Read-Only)</label>
-                    <input type="text" id="editSaleImei" readonly style="background:#f8fafc; color:#64748b;" />
+                    <label>Bike Chassis Number (Read-Only)</label>
+                    <input type="text" id="editSaleChassis" readonly style="background:#f8fafc; color:#64748b;" />
                 </div>
                 <div class="form-group">
                     <label>Selling Price (₹) *</label>
@@ -802,8 +803,8 @@
             <input type="hidden" id="editSpId" />
             <div class="form-grid">
                 <div class="form-group">
-                    <label>Bike IMEI (Optional)</label>
-                    <input type="text" id="editSpImei" />
+                    <label>Bike Chassis Number (Optional)</label>
+                    <input type="text" id="editSpChassis" />
                 </div>
                 <div class="form-group">
                     <label>Customer Name *</label>
@@ -1080,7 +1081,7 @@
     function renderStockTable() {
         const q = document.getElementById('stockSearch').value.toLowerCase();
         const filtered = allStocks.filter(b =>
-            (b.imeiNumber || '').toLowerCase().includes(q) ||
+            (b.chassisNumber || '').toLowerCase().includes(q) ||
             (b.brand || '').toLowerCase().includes(q) ||
             (b.modelName || '').toLowerCase().includes(q) ||
             (b.status || '').toLowerCase().includes(q)
@@ -1093,12 +1094,15 @@
             if (b.status === 'RETURNED_TO_SHOWROOM') badgeClass = 'badge-return';
 
             const srcLabel = b.purchaseSource === 'SHOWROOM_MONEY' ? 'Showroom Credits' : 'Admin Cash/Bank';
-            const returnBtn = b.status === 'IN_STOCK'
-                ? `<button class="btn btn-warning btn-sm" onclick="returnBike('${b.imeiNumber}')">Return</button>`
-                : '';
+            let statusActionBtn = '';
+            if (b.status === 'IN_STOCK') {
+                statusActionBtn = `<button class="btn btn-warning btn-sm" onclick="returnBike('${b.chassisNumber}')">Return</button>`;
+            } else if (b.status === 'RETURNED_TO_SHOWROOM') {
+                statusActionBtn = `<button class="btn btn-info btn-sm" onclick="revokeReturnBike('${b.chassisNumber}')">Revoke Return</button>`;
+            }
 
             return `<tr>
-                <td><strong>${b.imeiNumber}</strong></td>
+                <td><strong>${b.chassisNumber}</strong></td>
                 <td>${b.brand} ${b.modelName}</td>
                 <td>${b.color || '-'}</td>
                 <td><strong>${fmtINR(b.onRoadPrice)}</strong></td>
@@ -1108,7 +1112,7 @@
                 <td>${fmtDate(b.stockInDate)}</td>
                 <td style="display:flex; gap:6px; flex-wrap:wrap;">
                     <button class="btn btn-outline btn-sm" onclick="openEditStockModal(${b.id})">Edit</button>
-                    ${returnBtn}
+                    ${statusActionBtn}
                 </td>
             </tr>`;
         }).join('');
@@ -1119,7 +1123,7 @@
         const b = allStocks.find(x => x.id === id);
         if (!b) return;
         document.getElementById('editStId').value = b.id;
-        document.getElementById('editStImei').value = b.imeiNumber || '';
+        document.getElementById('editStChassis').value = b.chassisNumber || '';
         document.getElementById('editStBrand').value = b.brand || '';
         document.getElementById('editStModel').value = b.modelName || '';
         document.getElementById('editStColor').value = b.color || '';
@@ -1136,7 +1140,7 @@
         e.preventDefault();
         const id = document.getElementById('editStId').value;
         const payload = {
-            imeiNumber: document.getElementById('editStImei').value,
+            chassisNumber: document.getElementById('editStChassis').value,
             brand: document.getElementById('editStBrand').value,
             modelName: document.getElementById('editStModel').value,
             color: document.getElementById('editStColor').value,
@@ -1151,7 +1155,7 @@
         });
         const data = await res.json();
         if (res.ok) {
-            showAlert('Stock updated successfully: ' + data.imeiNumber);
+            showAlert('Stock updated successfully: ' + data.chassisNumber);
             closeEditStockModal();
             refreshAll();
         } else {
@@ -1162,7 +1166,7 @@
     document.getElementById('stockInForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const payload = {
-            imeiNumber: document.getElementById('stImei').value,
+            chassisNumber: document.getElementById('stChassis').value,
             brand: document.getElementById('stBrand').value,
             modelName: document.getElementById('stModel').value,
             color: document.getElementById('stColor').value,
@@ -1177,7 +1181,7 @@
         });
         const data = await res.json();
         if (res.ok) {
-            showAlert('Bike added to stock: ' + data.imeiNumber);
+            showAlert('Bike added to stock: ' + data.chassisNumber);
             e.target.reset();
             refreshAll();
         } else {
@@ -1208,11 +1212,11 @@
         }
     });
 
-    async function returnBike(imei) {
-        const reason = prompt('Enter reason for returning IMEI ' + imei + ' back to main showroom:', 'Stock transfer back to showroom');
+    async function returnBike(chassisNumber) {
+        const reason = prompt('Enter reason for returning Chassis ' + chassisNumber + ' back to main showroom:', 'Stock transfer back to showroom');
         if (reason === null) return;
 
-        const res = await fetch('/api/stock/' + encodeURIComponent(imei) + '/return', {
+        const res = await fetch('/api/stock/' + encodeURIComponent(chassisNumber) + '/return', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
@@ -1227,23 +1231,40 @@
         }
     }
 
+    async function revokeReturnBike(chassisNumber) {
+        const ok = confirm('Revoke return for Chassis ' + chassisNumber + '? It will move back to IN_STOCK and Showroom Credits will be adjusted.');
+        if (!ok) return;
+
+        const res = await fetch('/api/stock/' + encodeURIComponent(chassisNumber) + '/revoke-return', {
+            method: 'POST',
+            credentials: 'include'
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showAlert('Return revoked! Bike ' + data.chassisNumber + ' is back IN_STOCK.');
+            refreshAll();
+        } else {
+            showAlert(data.error || 'Failed to revoke return', true);
+        }
+    }
+
     function populateSaleDropdown() {
-        const sel = document.getElementById('saleImeiSelect');
+        const sel = document.getElementById('saleChassisSelect');
         const inStock = allStocks.filter(b => b.status === 'IN_STOCK');
         const isAdmin = currentUser && currentUser.role === 'ADMIN';
 
         sel.innerHTML = '<option value="">-- Select In-Stock Bike (' + inStock.length + ' available) --</option>' +
             inStock.map(b => {
                 const priceText = isAdmin ? ` — On-Road: ${fmtINR(b.onRoadPrice)}` : '';
-                return `<option value="${b.imeiNumber}" data-price="${isAdmin ? (b.onRoadPrice || 0) : 0}">
-                    ${b.imeiNumber} — ${b.brand} ${b.modelName} (${b.color || 'Std'})${priceText}
+                return `<option value="${b.chassisNumber}" data-price="${isAdmin ? (b.onRoadPrice || 0) : 0}">
+                    ${b.chassisNumber} — ${b.brand} ${b.modelName} (${b.color || 'Std'})${priceText}
                 </option>`;
             }).join('');
         onSaleBikeChange();
     }
 
     function onSaleBikeChange() {
-        const sel = document.getElementById('saleImeiSelect');
+        const sel = document.getElementById('saleChassisSelect');
         const opt = sel.options[sel.selectedIndex];
         const price = opt ? opt.getAttribute('data-price') : 0;
         const displayEl = document.getElementById('saleTotalDisplay');
@@ -1260,7 +1281,7 @@
     document.getElementById('saleForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const payload = {
-            imeiNumber: document.getElementById('saleImeiSelect').value,
+            chassisNumber: document.getElementById('saleChassisSelect').value,
             sellingPrice: parseFloat(document.getElementById('saleSellingPrice').value),
             customerName: document.getElementById('saleCustName').value,
             customerPhone: document.getElementById('saleCustPhone').value,
@@ -1280,7 +1301,7 @@
         });
         const data = await res.json();
         if (res.ok) {
-            showAlert('Sale recorded successfully for IMEI: ' + data.imeiNumber);
+            showAlert('Sale recorded successfully for Chassis: ' + data.chassisNumber);
             e.target.reset();
             togglePaymentFields();
             refreshAll();
@@ -1295,7 +1316,7 @@
         allSales = await res.json();
         document.getElementById('salesTableBody').innerHTML = allSales.map(s => `<tr>
             <td>${fmtDate(s.saleDate)}</td>
-            <td><strong>${s.imeiNumber}</strong></td>
+            <td><strong>${s.chassisNumber}</strong></td>
             <td>${s.bikeBrand} ${s.bikeModel}</td>
             <td>${s.customerName}<br><small style="color:#64748b;">${s.customerPhone}</small></td>
             <td><span class="badge badge-sold">${s.paymentMode}</span></td>
@@ -1317,7 +1338,7 @@
         const s = allSales.find(x => x.id === id);
         if (!s) return;
         document.getElementById('editSaleId').value = s.id;
-        document.getElementById('editSaleImei').value = s.imeiNumber || '';
+        document.getElementById('editSaleChassis').value = s.chassisNumber || '';
         document.getElementById('editSaleSellingPrice').value = s.sellingPrice || s.totalAmount || 0;
         document.getElementById('editSaleCustName').value = s.customerName || '';
         document.getElementById('editSaleCustPhone').value = s.customerPhone || '';
@@ -1363,7 +1384,7 @@
         });
         const data = await res.json();
         if (res.ok) {
-            showAlert('Sale updated successfully for IMEI: ' + data.imeiNumber);
+            showAlert('Sale updated successfully for Chassis: ' + data.chassisNumber);
             closeEditSaleModal();
             refreshAll();
         } else {
@@ -1457,7 +1478,7 @@
         const partsSummary = sparePartsDraft.map(i => `${i.name} (₹${i.price})`).join(', ');
 
         const payload = {
-            imeiNumber: document.getElementById('spImei').value.trim(),
+            chassisNumber: document.getElementById('spChassis').value.trim(),
             customerName: document.getElementById('spCustName').value.trim(),
             customerPhone: document.getElementById('spCustPhone').value.trim(),
             partsSummary,
@@ -1498,7 +1519,7 @@
         allSpareParts = await res.json();
         document.getElementById('sparePartsTableBody').innerHTML = allSpareParts.map(sp => `<tr>
             <td>${fmtDate(sp.saleDate)}</td>
-            <td><strong>${sp.imeiNumber || 'Outside Bike'}</strong></td>
+            <td><strong>${sp.chassisNumber || 'Outside Bike'}</strong></td>
             <td>${sp.customerName}<br><small style="color:#64748b;">${sp.customerPhone}</small></td>
             <td>${sp.partsSummary}</td>
             <td><span class="badge badge-sold">${sp.paymentMode}</span></td>
@@ -1517,7 +1538,7 @@
         const sp = allSpareParts.find(x => x.id === id);
         if (!sp) return;
         document.getElementById('editSpId').value = sp.id;
-        document.getElementById('editSpImei').value = sp.imeiNumber || '';
+        document.getElementById('editSpChassis').value = sp.chassisNumber || '';
         document.getElementById('editSpCustName').value = sp.customerName || '';
         document.getElementById('editSpCustPhone').value = sp.customerPhone || '';
         document.getElementById('editSpPartsSummary').value = sp.partsSummary || '';
@@ -1542,7 +1563,7 @@
         e.preventDefault();
         const id = document.getElementById('editSpId').value;
         const payload = {
-            imeiNumber: document.getElementById('editSpImei').value.trim(),
+            chassisNumber: document.getElementById('editSpChassis').value.trim(),
             customerName: document.getElementById('editSpCustName').value.trim(),
             customerPhone: document.getElementById('editSpCustPhone').value.trim(),
             partsSummary: document.getElementById('editSpPartsSummary').value.trim(),
@@ -1570,7 +1591,7 @@
     });
 
     async function trackBike() {
-        const query = document.getElementById('trackImeiInput').value.trim();
+        const query = document.getElementById('trackQueryInput').value.trim();
         if (!query) return;
         const box = document.getElementById('trackResult');
         const res = await fetch('/api/track/' + encodeURIComponent(query), { credentials: 'include' });
@@ -1585,12 +1606,12 @@
         let html = '';
         const isAdmin = currentUser && currentUser.role === 'ADMIN';
 
-        // Case 1: Matched by IMEI
+        // Case 1: Matched by Chassis Number
         if (data.stock) {
             const st = data.stock;
             const sl = data.sale;
             html += `
-                <h3 style="margin-bottom:8px;">${st.brand} ${st.modelName} (${st.color || 'Std'}) — IMEI: ${st.imeiNumber}</h3>
+                <h3 style="margin-bottom:8px;">${st.brand} ${st.modelName} (${st.color || 'Std'}) — Chassis: ${st.chassisNumber}</h3>
                 <p><strong>Current Status:</strong> ${st.status}${isAdmin ? ` | <strong>On-Road Price:</strong> ${fmtINR(st.onRoadPrice)}` : ''}</p>
                 <p><strong>Stock-In Date:</strong> ${fmtDate(st.stockInDate)} (Added by: ${st.addedBy || 'system'})</p>
             `;
@@ -1612,7 +1633,7 @@
             html += `<h3 style="margin-bottom:8px;">Bikes Purchased (${data.sales.length})</h3>`;
             data.sales.forEach(sl => {
                 html += `<div style="padding:10px; border:1px solid var(--border); border-radius:8px; background:#fff; margin-bottom:8px;">
-                    <p><strong>${sl.bikeBrand} ${sl.bikeModel}</strong> (${sl.bikeColor || 'Std'}) — IMEI: <strong>${sl.imeiNumber}</strong></p>
+                    <p><strong>${sl.bikeBrand} ${sl.bikeModel}</strong> (${sl.bikeColor || 'Std'}) — Chassis: <strong>${sl.chassisNumber}</strong></p>
                     <p><strong>Customer:</strong> ${sl.customerName} (${sl.customerPhone}) — ${sl.customerAddress || ''}</p>
                     <p><strong>Date:</strong> ${fmtDate(sl.saleDate)} | <strong>Mode:</strong> ${sl.paymentMode}</p>
                     <p>${isAdmin ? `<strong>On-Road Price:</strong> ${fmtINR(sl.onRoadPrice)} | ` : ''}<strong>Selling Price:</strong> <strong>${fmtINR(sl.sellingPrice || sl.totalAmount)}</strong> | <strong>Cash:</strong> ${fmtINR(sl.cashAmount)} | <strong>Online:</strong> ${fmtINR(sl.onlineAmount)} | <strong>Kept By Us:</strong> ${fmtINR(sl.amountKeptByUs)} | <strong>To Showroom Credits:</strong> ${fmtINR(sl.remainingShowroomAmount)}</p>
@@ -1621,7 +1642,7 @@
             });
         }
 
-        // Spare Parts History (for both IMEI and Phone searches)
+        // Spare Parts History (for both Chassis and Phone searches)
         const spList = data.spareParts || [];
         html += `<hr style="margin:12px 0; border:none; border-top:1px solid var(--border);">
                  <h3 style="margin-bottom:8px;">Spare Parts History (${spList.length})</h3>`;
@@ -1630,7 +1651,7 @@
         } else {
             html += spList.map(sp => `
                 <div style="padding:10px; border:1px solid var(--border); border-radius:8px; background:#fff; margin-bottom:8px;">
-                    <p><strong>${fmtDate(sp.saleDate)}</strong> — <strong>${sp.imeiNumber || 'Outside Bike'}</strong> (${sp.customerName} | ${sp.customerPhone})</p>
+                    <p><strong>${fmtDate(sp.saleDate)}</strong> — <strong>${sp.chassisNumber || 'Outside Bike'}</strong> (${sp.customerName} | ${sp.customerPhone})</p>
                     <p><strong>Parts:</strong> ${sp.partsSummary}</p>
                     <p><strong>Payment Mode:</strong> ${sp.paymentMode} | <strong>Cash:</strong> ${fmtINR(sp.cashAmount)} | <strong>Online:</strong> ${fmtINR(sp.onlineAmount)} | <strong>Total:</strong> <strong style="color:var(--primary);">${fmtINR(sp.totalAmount)}</strong> | <strong>Sold By:</strong> ${sp.soldBy || '-'}</p>
                 </div>

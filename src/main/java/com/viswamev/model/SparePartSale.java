@@ -13,7 +13,7 @@ public class SparePartSale {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String imeiNumber; // Showroom bike OR outside bike IMEI (optional/free text)
+    private String chassisNumber; // Showroom bike OR outside bike Chassis Number (optional/free text)
     private String customerName;
     private String customerPhone;
 

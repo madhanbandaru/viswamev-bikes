@@ -14,7 +14,7 @@ public class BikeSale {
     private Long id;
 
     @Column(nullable = false, unique = true)
-    private String imeiNumber;
+    private String chassisNumber;
 
     private String bikeBrand;
     private String bikeModel;

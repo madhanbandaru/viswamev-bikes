@@ -137,7 +137,7 @@ public class ExcelExportService {
             // SHEET 2: STOCK & RETURNS
             Sheet stockSheet = wb.createSheet("2. Stock & Returns");
             String[] stockCols = {
-                    "IMEI Number", "Brand", "Model", "Color", "On-Road Price",
+                    "Chassis Number", "Brand", "Model", "Color", "On-Road Price",
                     "Current Status", "Added By", "Stock-In Date", "Return Date", "Return Reason"
             };
             Row sh = stockSheet.createRow(0);
@@ -148,7 +148,7 @@ public class ExcelExportService {
             int sIdx = 1;
             for (BikeStock st : filteredStocks) {
                 Row r = stockSheet.createRow(sIdx++);
-                r.createCell(0).setCellValue(nvl(st.getImeiNumber()));
+                r.createCell(0).setCellValue(nvl(st.getChassisNumber()));
                 r.createCell(1).setCellValue(nvl(st.getBrand()));
                 r.createCell(2).setCellValue(nvl(st.getModelName()));
                 r.createCell(3).setCellValue(nvl(st.getColor()));
@@ -168,7 +168,7 @@ public class ExcelExportService {
             // SHEET 3: SALES LEDGER
             Sheet saleSheet = wb.createSheet("3. Sales Ledger");
             String[] saleCols = {
-                    "Sale Date", "IMEI Number", "Brand & Model", "Customer Name", "Phone", "Address",
+                    "Sale Date", "Chassis Number", "Brand & Model", "Customer Name", "Phone", "Address",
                     "Payment Mode", "On-Road Price", "Selling Price", "Cash Paid", "Online Paid", "EMI Down Payment",
                     "Kept By Us", "Remaining To Showroom", "EMI / Finance Notes", "Sold By"
             };
@@ -185,7 +185,7 @@ public class ExcelExportService {
                 double actualSelling = (sl.getSellingPrice() != null && sl.getSellingPrice() > 0) ? sl.getSellingPrice() : sl.getTotalAmount();
 
                 r.createCell(0).setCellValue(sl.getSaleDate() != null ? sl.getSaleDate().format(DT_FMT) : "-");
-                r.createCell(1).setCellValue(nvl(sl.getImeiNumber()));
+                r.createCell(1).setCellValue(nvl(sl.getChassisNumber()));
                 r.createCell(2).setCellValue(nvl(sl.getBikeBrand()) + " " + nvl(sl.getBikeModel()));
                 r.createCell(3).setCellValue(nvl(sl.getCustomerName()));
                 r.createCell(4).setCellValue(nvl(sl.getCustomerPhone()));

@@ -26,19 +26,17 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/index.html", "/api/health", "/api/auth/send-otp", "/api/auth/verify-otp", "/api/auth/me").permitAll()
-                        // ADMIN ONLY: users, excel, summary, sales list/edit, deposits, spare-parts list, stock add/return/edit/delete
-                        .requestMatchers("/api/users/**", "/api/export/excel", "/api/summary").hasRole("ADMIN")
+                        // ADMIN ONLY: users, excel, summary, money-flow, deposits, sales list/edit, spare-parts list/edit, stock add/return/revoke-return/edit/delete, track
+                        .requestMatchers("/api/users/**", "/api/export/excel", "/api/summary", "/api/money-flow").hasRole("ADMIN")
                         .requestMatchers("/api/showroom/deposits", "/api/showroom/deposits/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/sales", "/api/sales/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/sales", "/api/sales/**", "/api/spare-parts", "/api/track/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/stock/**", "/api/sales/**", "/api/spare-parts/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/spare-parts").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/stock", "/api/stock/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/stock/**").hasRole("ADMIN")
+                        // ADMIN & EMPLOYEE: view stock dropdown & record sales/spare-parts
+                        .requestMatchers(HttpMethod.GET, "/api/stock").hasAnyRole("ADMIN", "EMPLOYEE")
                         .requestMatchers(HttpMethod.POST, "/api/sales", "/api/spare-parts").hasAnyRole("ADMIN", "EMPLOYEE")
-                        .requestMatchers(HttpMethod.GET, "/api/stock", "/api/track/**").hasAnyRole("ADMIN")
-                        .requestMatchers("/api/users/**", "/api/export/excel", "/api/summary", "/api/money-flow").hasRole("ADMIN")
                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "EMPLOYEE")
-
                         .anyRequest().permitAll()
                 )
                 .logout(logout -> logout

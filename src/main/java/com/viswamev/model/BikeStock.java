@@ -16,7 +16,7 @@ public class BikeStock {
     private Long id;
 
     @Column(unique = true, nullable = false)
-    private String imeiNumber;
+    private String chassisNumber;
 
     @Column(nullable = false)
     private String brand;

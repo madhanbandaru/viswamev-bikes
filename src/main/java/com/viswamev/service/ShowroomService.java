@@ -26,14 +26,14 @@ public class ShowroomService {
     private final SparePartSaleRepository sparePartRepo;
 
     public BikeStock addStockIn(BikeStock bike) {
-        String cleanImei = bike.getImeiNumber() != null ? bike.getImeiNumber().trim() : "";
-        if (cleanImei.isEmpty()) {
-            throw new IllegalArgumentException("IMEI Number is required!");
+        String cleanChassis = bike.getChassisNumber() != null ? bike.getChassisNumber().trim() : "";
+        if (cleanChassis.isEmpty()) {
+            throw new IllegalArgumentException("Chassis Number is required!");
         }
-        if (stockRepo.existsByImeiNumber(cleanImei)) {
-            throw new IllegalArgumentException("IMEI Number already exists in Viswam EV Bikes: " + cleanImei);
+        if (stockRepo.existsByChassisNumber(cleanChassis)) {
+            throw new IllegalArgumentException("Chassis Number already exists in Viswam EV Bikes: " + cleanChassis);
         }
-        bike.setImeiNumber(cleanImei);
+        bike.setChassisNumber(cleanChassis);
         bike.setStatus("IN_STOCK");
         bike.setStockInDate(LocalDateTime.now());
         bike.setStockOutDate(null);
@@ -46,16 +46,16 @@ public class ShowroomService {
         BikeStock existing = stockRepo.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Stock record not found with ID: " + id));
 
-        String oldImei = existing.getImeiNumber();
-        String newImei = updated.getImeiNumber() != null ? updated.getImeiNumber().trim() : "";
-        if (newImei.isEmpty()) {
-            throw new IllegalArgumentException("IMEI Number is required!");
+        String oldChassis = existing.getChassisNumber();
+        String newChassis = updated.getChassisNumber() != null ? updated.getChassisNumber().trim() : "";
+        if (newChassis.isEmpty()) {
+            throw new IllegalArgumentException("Chassis Number is required!");
         }
-        if (!oldImei.equals(newImei) && stockRepo.existsByImeiNumber(newImei)) {
-            throw new IllegalArgumentException("IMEI Number already exists: " + newImei);
+        if (!oldChassis.equals(newChassis) && stockRepo.existsByChassisNumber(newChassis)) {
+            throw new IllegalArgumentException("Chassis Number already exists: " + newChassis);
         }
 
-        existing.setImeiNumber(newImei);
+        existing.setChassisNumber(newChassis);
         existing.setBrand(updated.getBrand() != null ? updated.getBrand().trim() : existing.getBrand());
         existing.setModelName(updated.getModelName() != null ? updated.getModelName().trim() : existing.getModelName());
         existing.setColor(updated.getColor() != null ? updated.getColor().trim() : "");
@@ -67,8 +67,8 @@ public class ShowroomService {
         BikeStock saved = stockRepo.save(existing);
 
         // If this bike was already sold, keep BikeSale synced with updated bike info
-        saleRepo.findByImeiNumber(oldImei).ifPresent(sale -> {
-            sale.setImeiNumber(newImei);
+        saleRepo.findByChassisNumber(oldChassis).ifPresent(sale -> {
+            sale.setChassisNumber(newChassis);
             sale.setBikeBrand(saved.getBrand());
             sale.setBikeModel(saved.getModelName());
             sale.setBikeColor(saved.getColor());
@@ -80,10 +80,10 @@ public class ShowroomService {
     }
 
     @Transactional
-    public BikeStock returnBikeToShowroom(String imeiNumber, String reason) {
-        String cleanImei = imeiNumber.trim();
-        BikeStock stock = stockRepo.findByImeiNumber(cleanImei)
-                .orElseThrow(() -> new IllegalArgumentException("Bike not found with IMEI: " + cleanImei));
+    public BikeStock returnBikeToShowroom(String chassisNumber, String reason) {
+        String cleanChassis = chassisNumber.trim();
+        BikeStock stock = stockRepo.findByChassisNumber(cleanChassis)
+                .orElseThrow(() -> new IllegalArgumentException("Bike not found with Chassis Number: " + cleanChassis));
 
         if (!"IN_STOCK".equalsIgnoreCase(stock.getStatus())) {
             throw new IllegalStateException("Only IN_STOCK bikes can be returned to showroom. Current status: " + stock.getStatus());
@@ -96,13 +96,29 @@ public class ShowroomService {
     }
 
     @Transactional
+    public BikeStock revokeReturnToShowroom(String chassisNumber) {
+        String cleanChassis = chassisNumber.trim();
+        BikeStock stock = stockRepo.findByChassisNumber(cleanChassis)
+                .orElseThrow(() -> new IllegalArgumentException("Bike not found with Chassis Number: " + cleanChassis));
+
+        if (!"RETURNED_TO_SHOWROOM".equalsIgnoreCase(stock.getStatus())) {
+            throw new IllegalStateException("Only RETURNED_TO_SHOWROOM bikes can be revoked back to stock. Current status: " + stock.getStatus());
+        }
+
+        stock.setStatus("IN_STOCK");
+        stock.setStockOutDate(null);
+        stock.setReturnReason(null);
+        return stockRepo.save(stock);
+    }
+
+    @Transactional
     public BikeSale recordBikeSale(Map<String, Object> payload) {
-        String cleanImei = payload.get("imeiNumber").toString().trim();
-        BikeStock stock = stockRepo.findByImeiNumber(cleanImei)
-                .orElseThrow(() -> new IllegalArgumentException("Bike not found with IMEI: " + cleanImei));
+        String cleanChassis = payload.get("chassisNumber").toString().trim();
+        BikeStock stock = stockRepo.findByChassisNumber(cleanChassis)
+                .orElseThrow(() -> new IllegalArgumentException("Bike not found with Chassis Number: " + cleanChassis));
 
         if (!"IN_STOCK".equalsIgnoreCase(stock.getStatus())) {
-            throw new IllegalStateException("Bike with IMEI " + cleanImei + " is not available for sale (Status: " + stock.getStatus() + ")");
+            throw new IllegalStateException("Bike with Chassis Number " + cleanChassis + " is not available for sale (Status: " + stock.getStatus() + ")");
         }
 
         String customerName = payload.get("customerName").toString().trim();
@@ -165,7 +181,7 @@ public class ShowroomService {
         stockRepo.save(stock);
 
         BikeSale sale = new BikeSale();
-        sale.setImeiNumber(cleanImei);
+        sale.setChassisNumber(cleanChassis);
         sale.setBikeBrand(stock.getBrand());
         sale.setBikeModel(stock.getModelName());
         sale.setBikeColor(stock.getColor());
@@ -186,9 +202,6 @@ public class ShowroomService {
 
         return saleRepo.save(sale);
     }
-
-
-
 
     @Transactional
     public BikeSale updateSale(Long id, Map<String, Object> payload) {
@@ -263,18 +276,18 @@ public class ShowroomService {
     public Map<String, Object> trackByQuery(String rawQuery) {
         String q = rawQuery != null ? rawQuery.trim() : "";
         if (q.isEmpty()) {
-            throw new IllegalArgumentException("Please enter an IMEI Number or Customer Phone Number");
+            throw new IllegalArgumentException("Please enter a Chassis Number or Customer Phone Number");
         }
 
         Map<String, Object> result = new HashMap<>();
 
-        // 1. Check if it matches a Bike IMEI directly
-        var stockOpt = stockRepo.findByImeiNumber(q);
+        // 1. Check if it matches a Bike Chassis Number directly
+        var stockOpt = stockRepo.findByChassisNumber(q);
         if (stockOpt.isPresent()) {
             BikeStock stock = stockOpt.get();
             result.put("stock", stock);
-            saleRepo.findByImeiNumber(q).ifPresent(sale -> result.put("sale", sale));
-            result.put("spareParts", sparePartRepo.findByImeiNumberOrderBySaleDateDesc(q));
+            saleRepo.findByChassisNumber(q).ifPresent(sale -> result.put("sale", sale));
+            result.put("spareParts", sparePartRepo.findByChassisNumberOrderBySaleDateDesc(q));
             return result;
         }
 
@@ -349,6 +362,7 @@ public class ShowroomService {
         summary.put("totalUsedFromShowroom", totalUsedFromShowroom);
         return summary;
     }
+
     public record MoneyFlowItem(
             LocalDateTime date,
             String category,
@@ -372,7 +386,7 @@ public class ShowroomService {
                         s.getAmountKeptByUs(),
                         s.getPaymentMode(),
                         "Bike Sale: " + s.getBikeBrand() + " " + s.getBikeModel()
-                                + " (IMEI: " + s.getImeiNumber() + ") — " + s.getCustomerName()
+                                + " (Chassis: " + s.getChassisNumber() + ") — " + s.getCustomerName()
                                 + " (Cash: ₹" + s.getCashAmount() + ", Online: ₹" + s.getOnlineAmount() + ")",
                         s.getSoldBy()
                 ));
@@ -385,7 +399,7 @@ public class ShowroomService {
                         s.getRemainingShowroomAmount(),
                         "EMI",
                         "EMI Remaining to Showroom: " + s.getBikeBrand() + " " + s.getBikeModel()
-                                + " (IMEI: " + s.getImeiNumber() + ") — " + s.getCustomerName(),
+                                + " (Chassis: " + s.getChassisNumber() + ") — " + s.getCustomerName(),
                         s.getSoldBy()
                 ));
             }
@@ -393,8 +407,8 @@ public class ShowroomService {
 
         // 2. Spare Parts Sales
         for (SparePartSale sp : sparePartRepo.findAll()) {
-            String bikeInfo = (sp.getImeiNumber() != null && !sp.getImeiNumber().isBlank())
-                    ? sp.getImeiNumber() : "Outside Bike";
+            String bikeInfo = (sp.getChassisNumber() != null && !sp.getChassisNumber().isBlank())
+                    ? sp.getChassisNumber() : "Outside Bike";
             history.add(new MoneyFlowItem(
                     sp.getSaleDate(),
                     "SPARE_PARTS",
@@ -433,7 +447,7 @@ public class ShowroomService {
                         price,
                         "SHOWROOM_CREDITS",
                         "Stock Purchased using Showroom Credits: " + b.getBrand() + " " + b.getModelName()
-                                + " (IMEI: " + b.getImeiNumber() + ")",
+                                + " (Chassis: " + b.getChassisNumber() + ")",
                         b.getAddedBy()
                 ));
             }
@@ -446,7 +460,7 @@ public class ShowroomService {
                         price,
                         "RETURN",
                         "Bike Returned to Showroom: " + b.getBrand() + " " + b.getModelName()
-                                + " (IMEI: " + b.getImeiNumber() + ")" + reasonText,
+                                + " (Chassis: " + b.getChassisNumber() + ")" + reasonText,
                         b.getAddedBy()
                 ));
             }

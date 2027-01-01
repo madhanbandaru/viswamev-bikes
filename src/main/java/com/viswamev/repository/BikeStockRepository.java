@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface BikeStockRepository extends JpaRepository<BikeStock, Long> {
-    Optional<BikeStock> findByImeiNumber(String imeiNumber);
-    boolean existsByImeiNumber(String imeiNumber);
+    Optional<BikeStock> findByChassisNumber(String chassisNumber);
+    boolean existsByChassisNumber(String chassisNumber);
     List<BikeStock> findAllByOrderByStockInDateDesc();
 }
