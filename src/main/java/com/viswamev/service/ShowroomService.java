@@ -41,6 +41,7 @@ public class ShowroomService {
         return stockRepo.save(bike);
     }
 
+
     @Transactional
     public BikeStock updateStock(Long id, BikeStock updated) {
         BikeStock existing = stockRepo.findById(id)
@@ -393,6 +394,10 @@ public class ShowroomService {
             double profit = sell - onRoad;
 
             if (s.getAmountKeptByUs() > 0) {
+                String payBreakdown = "EMI".equalsIgnoreCase(s.getPaymentMode())
+                        ? " (EMI Down Payment: ₹" + s.getAmountKeptByUs() + ")"
+                        : " (Cash: ₹" + s.getCashAmount() + ", Online: ₹" + s.getOnlineAmount() + ")";
+
                 history.add(new MoneyFlowItem(
                         s.getSaleDate(),
                         "KEPT_BY_US",
@@ -402,7 +407,7 @@ public class ShowroomService {
                         s.getPaymentMode(),
                         "Bike Sale: " + s.getBikeBrand() + " " + s.getBikeModel()
                                 + " (Chassis: " + s.getChassisNumber() + ") — " + s.getCustomerName()
-                                + " (Cash: ₹" + s.getCashAmount() + ", Online: ₹" + s.getOnlineAmount() + ")",
+                                + payBreakdown,
                         s.getSoldBy()
                 ));
             }
