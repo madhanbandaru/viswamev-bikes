@@ -326,6 +326,14 @@ public class ShowroomService {
         double totalKeptByUs = allSales.stream().mapToDouble(BikeSale::getAmountKeptByUs).sum();
         double totalRemainingToShowroom = allSales.stream().mapToDouble(BikeSale::getRemainingShowroomAmount).sum();
 
+        double totalBikeProfit = allSales.stream()
+                .mapToDouble(s -> {
+                    double sell = (s.getSellingPrice() != null && s.getSellingPrice() > 0) ? s.getSellingPrice() : s.getTotalAmount();
+                    double onRoad = s.getOnRoadPrice() != null ? s.getOnRoadPrice() : 0.0;
+                    return sell - onRoad;
+                })
+                .sum();
+
         double totalAdminDeposits = depositRepo.findAll().stream()
                 .mapToDouble(d -> d.getAmount() != null ? d.getAmount() : 0.0)
                 .sum();
@@ -360,6 +368,7 @@ public class ShowroomService {
         summary.put("totalRemainingToShowroom", totalRemainingToShowroom);
         summary.put("totalAdminDeposits", totalAdminDeposits);
         summary.put("totalUsedFromShowroom", totalUsedFromShowroom);
+        summary.put("totalBikeProfit", totalBikeProfit);
         return summary;
     }
 
@@ -368,6 +377,7 @@ public class ShowroomService {
             String category,
             String direction,
             double amount,
+            Double profit,
             String mode,
             String details,
             String by
@@ -378,12 +388,17 @@ public class ShowroomService {
 
         // 1. Bike Sales -> Kept By Us & EMI Remaining to Showroom
         for (BikeSale s : saleRepo.findAll()) {
+            double sell = (s.getSellingPrice() != null && s.getSellingPrice() > 0) ? s.getSellingPrice() : s.getTotalAmount();
+            double onRoad = s.getOnRoadPrice() != null ? s.getOnRoadPrice() : 0.0;
+            double profit = sell - onRoad;
+
             if (s.getAmountKeptByUs() > 0) {
                 history.add(new MoneyFlowItem(
                         s.getSaleDate(),
                         "KEPT_BY_US",
                         "IN",
                         s.getAmountKeptByUs(),
+                        profit,
                         s.getPaymentMode(),
                         "Bike Sale: " + s.getBikeBrand() + " " + s.getBikeModel()
                                 + " (Chassis: " + s.getChassisNumber() + ") — " + s.getCustomerName()
@@ -392,11 +407,13 @@ public class ShowroomService {
                 ));
             }
             if (s.getRemainingShowroomAmount() > 0) {
+                Double emiProfit = (s.getAmountKeptByUs() <= 0) ? profit : null;
                 history.add(new MoneyFlowItem(
                         s.getSaleDate(),
                         "SHOWROOM_BALANCE",
                         "IN",
                         s.getRemainingShowroomAmount(),
+                        emiProfit,
                         "EMI",
                         "EMI Remaining to Showroom: " + s.getBikeBrand() + " " + s.getBikeModel()
                                 + " (Chassis: " + s.getChassisNumber() + ") — " + s.getCustomerName(),
@@ -414,6 +431,7 @@ public class ShowroomService {
                     "SPARE_PARTS",
                     "IN",
                     sp.getTotalAmount(),
+                    null,
                     sp.getPaymentMode(),
                     "Spare Parts: " + sp.getPartsSummary() + " (" + bikeInfo + ") — " + sp.getCustomerName()
                             + " (Cash: ₹" + sp.getCashAmount() + ", Online: ₹" + sp.getOnlineAmount() + ")",
@@ -430,6 +448,7 @@ public class ShowroomService {
                     "SHOWROOM_BALANCE",
                     amt >= 0 ? "IN" : "OUT",
                     Math.abs(amt),
+                    null,
                     d.getPaymentMode(),
                     (amt >= 0 ? "Admin Deposit to Showroom" : "Showroom Balance Deduction") + noteText,
                     d.getAddedBy()
@@ -445,6 +464,7 @@ public class ShowroomService {
                         "SHOWROOM_BALANCE",
                         "OUT",
                         price,
+                        null,
                         "SHOWROOM_CREDITS",
                         "Stock Purchased using Showroom Credits: " + b.getBrand() + " " + b.getModelName()
                                 + " (Chassis: " + b.getChassisNumber() + ")",
@@ -458,6 +478,7 @@ public class ShowroomService {
                         "SHOWROOM_BALANCE",
                         "IN",
                         price,
+                        null,
                         "RETURN",
                         "Bike Returned to Showroom: " + b.getBrand() + " " + b.getModelName()
                                 + " (Chassis: " + b.getChassisNumber() + ")" + reasonText,

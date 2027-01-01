@@ -259,7 +259,12 @@
             <div class="stat-card">
                 <div class="stat-label">Showroom Credits (Net)</div>
                 <div class="stat-value" id="statCredits">₹0</div>
-                <div class="stat-sub" style="color: var(--info);">Return: <span id="statRetAmt">₹0</span> | EMI: <span id="statRemShowroom">₹0</span> | Deposit: <span id="statDepAmt">₹0</span></div>
+                <div class="stat-sub" style="color: var(--info);">Return: <span id="statRetAmt">₹0</span> | EMI: <span id="statRemShowroom">₹0</span> | Deposit: <span id="statDepAmt">₹0</span> | Used: <span id="statUsedShowroom" style="color:var(--danger);">₹0</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Bike Profit</div>
+                <div class="stat-value" id="statBikeProfit" style="color: var(--primary);">₹0</div>
+                <div class="stat-sub">Selling Price − On-Road Price</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Spare Parts Sales</div>
@@ -605,6 +610,7 @@
                             <th>Category</th>
                             <th>Flow</th>
                             <th>Amount</th>
+                            <th>Profit</th>
                             <th>Mode</th>
                             <th>Details</th>
                             <th>By</th>
@@ -1020,6 +1026,8 @@
         document.getElementById('statRetAmt').textContent = fmtINR(s.totalReturnedAmount);
         document.getElementById('statRemShowroom').textContent = fmtINR(s.totalRemainingToShowroom);
         document.getElementById('statDepAmt').textContent = fmtINR(s.totalAdminDeposits);
+        document.getElementById('statUsedShowroom').textContent = '-' + fmtINR(s.totalUsedFromShowroom);
+        document.getElementById('statBikeProfit').textContent = fmtINR(s.totalBikeProfit);
         document.getElementById('statSpareTotal').textContent = fmtINR(s.totalSparePartsSales);
         document.getElementById('statSpareCash').textContent = fmtINR(s.totalSparePartsCash);
         document.getElementById('statSpareOnline').textContent = fmtINR(s.totalSparePartsOnline);
@@ -1046,7 +1054,7 @@
 
         const tbody = document.getElementById('moneyFlowTableBody');
         if (filtered.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted);">No transactions found.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted);">No transactions found.</td></tr>';
             return;
         }
 
@@ -1063,11 +1071,19 @@
             const amtColor = isIn ? 'var(--primary)' : 'var(--danger)';
             const sign = isIn ? '+' : '-';
 
+            let profitCell = '<span style="color:var(--muted);">-</span>';
+            if (m.profit !== null && m.profit !== undefined) {
+                const pColor = m.profit >= 0 ? 'var(--primary)' : 'var(--danger)';
+                const pSign = m.profit >= 0 ? '+' : '';
+                profitCell = `<strong style="color:${pColor};">${pSign}${fmtINR(m.profit)}</strong>`;
+            }
+
             return `<tr>
                 <td style="white-space:nowrap;">${fmtDate(m.date)}</td>
                 <td><span class="badge ${catBadge}">${catLabel}</span></td>
                 <td>${flowBadge}</td>
                 <td><strong style="color:${amtColor};">${sign}${fmtINR(m.amount)}</strong></td>
+                <td style="white-space:nowrap;">${profitCell}</td>
                 <td><span class="badge badge-sold">${m.mode || '-'}</span></td>
                 <td>${m.details || '-'}</td>
                 <td>${m.by || '-'}</td>

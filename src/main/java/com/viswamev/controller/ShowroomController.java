@@ -300,7 +300,7 @@ public class ShowroomController {
         }
     }
 
-    // --- SHOWROOM MONEY DEPOSITS (ADMIN ONLY) ---
+    // --- SHOWROOM MONEY DEPOSITS (ADMIN ONLY - CREDIT / DEBIT) ---
     @GetMapping("/showroom/deposits")
     public List<com.viswamev.model.ShowroomCreditDeposit> allDeposits() {
         return depositRepo.findAllByOrderByDepositDateDesc();
